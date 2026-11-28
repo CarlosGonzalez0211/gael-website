@@ -1,0 +1,244 @@
+<title>Mapa funcional Gael</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{
+  --bg:#f6f8fb; --surface:#ffffff; --fg:#0f1b2d; --muted:#55657d; --line:#d7dfeb; --accent:#1d4ed8;
+  --font-head:'Space Grotesk',system-ui,sans-serif; --font-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--surface:#121b2e;--fg:#e8eef9;--muted:#93a3bd;--line:#26334d;--accent:#6b9bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1220;--surface:#121b2e;--fg:#e8eef9;--muted:#93a3bd;--line:#26334d;--accent:#6b9bff;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;margin:0;
+  padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--font-head);font-size:clamp(1.6rem,4vw,2.3rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--font-head);font-size:1.25rem;margin:0 0 4px;text-wrap:balance}
+p{margin:0;color:var(--muted);max-width:68ch}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.nav a{color:var(--accent);text-decoration:none;border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:6px;font-size:13px}
+.nav a:hover,.nav a:focus-visible{border-color:var(--accent);outline:none}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.scroll{overflow-x:auto;min-width:0}
+.scroll .mermaid{display:flex;justify-content:center;min-width:640px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <h1>Mapa funcional de la plataforma Gael</h1>
+    <p>Cinco diagramas derivados de los dos documentos de contenido y del motor operativo. La IA propone; el entrenador aprueba.</p>
+    <div class="legend">
+      <span><i class="dot" style="background:#16a34a"></i>Semáforo verde</span>
+      <span><i class="dot" style="background:#f59e0b"></i>Naranja</span>
+      <span><i class="dot" style="background:#dc2626"></i>Rojo</span>
+      <span><i class="dot" style="background:#1d4ed8"></i>Decisión del entrenador</span>
+    </div>
+    <nav class="nav">
+      <a href="#general">1 Visión general</a>
+      <a href="#motor">2 Cuestionario y seguridad</a>
+      <a href="#generacion">3 Generación de rutina</a>
+      <a href="#cliente">4 Panel del cliente</a>
+      <a href="#admin">5 Panel administrativo</a>
+    </nav>
+  </header>
+
+  <section id="general">
+    <h2>1. Visión general: de visitante a cliente que evoluciona</h2>
+    <p>Recorrido completo y quién interviene en cada paso.</p>
+    <div class="scroll"><pre class="mermaid">
+flowchart TD
+  V([Visitante]) --> W[Sitio público: inicio, planes, FAQ, sobre nosotros, rutina de muestra, tips]
+  W --> R[Registro con correo y contraseña]
+  R --> F{Plan elegido}
+  F -->|Free| FREE[Cuenta gratuita: contenido educativo y rutina demostrativa]
+  F -->|Plus o Premium| PAY[Pago de suscripción]
+  FREE -.->|Decide mejorar| PAY
+  PAY --> Q[Cuestionario inicial]
+  Q --> S{Motor de seguridad}
+  S -->|Verde| GEN[IA genera borrador de rutina]
+  S -->|Naranja| GENR[IA genera rutina con restricciones o pide más datos]
+  S -->|Rojo| RED[Pendiente de valoración profesional]
+  RED --> ALERT[Alerta al entrenador]
+  ALERT --> DEC{Entrenador decide}
+  DEC -->|Autorizar| GEN
+  DEC -->|Pedir información| INFO[Cliente envía diagnóstico o restricciones]
+  INFO --> ALERT
+  DEC -->|Programa restringido| GENR
+  DEC -->|No apropiado| PAUSE[Servicio en pausa]
+  GEN --> REV[Entrenador revisa, edita y aprueba]
+  GENR --> REV
+  REV -->|Aprobada| ASSIGN[Rutina asignada al cliente]
+  REV -->|Rechazada| REGEN[Nueva propuesta de la IA]
+  REGEN --> REV
+  ASSIGN --> TRAIN[Cliente entrena y registra pesos y repeticiones]
+  TRAIN --> PROG[Progreso y estadísticas]
+  PROG --> EVAL[Evaluación periódica: Plus 4 semanas, Premium 2 semanas]
+  EVAL --> AIS[IA detecta necesidad de ajuste y explica por qué]
+  AIS --> ADM{Entrenador solicita nueva rutina}
+  ADM -->|Sí| REGEN
+  ADM -->|No| TRAIN
+  classDef g fill:#dcfce7,stroke:#16a34a,color:#052e16
+  classDef o fill:#fef3c7,stroke:#f59e0b,color:#451a03
+  classDef r fill:#fee2e2,stroke:#dc2626,color:#450a0a
+  classDef d fill:#dbeafe,stroke:#1d4ed8,color:#0f1b4d
+  class GEN g
+  class GENR o
+  class RED,ALERT,PAUSE r
+  class DEC,ADM,REV d
+    </pre></div>
+  </section>
+
+  <section id="motor">
+    <h2>2. Cuestionario inicial y motor de seguridad</h2>
+    <p>Seis secciones alimentan el perfil. Las banderas de seguridad son obligatorias y se evalúan antes de generar cualquier programa.</p>
+    <div class="scroll"><pre class="mermaid">
+flowchart TD
+  START([Cliente inicia cuestionario]) --> S1[1 Datos personales: edad, sexo, peso, estatura, IMC calculado]
+  S1 --> S2[2 Objetivo principal y fecha o evento]
+  S2 --> S3[3 Disponibilidad: días, horario, tiempo, lugar]
+  S3 --> L{Dónde entrena}
+  L -->|Gimnasio| S4
+  L -->|Casa sin equipo| S4
+  L -->|Casa con equipo| EQ[Selecciona equipo y pesos disponibles, espacio y restricciones]
+  EQ --> S4
+  S4[4 Experiencia: tiempo, tipos, constancia, nivel, preferencias] --> S5
+  S5[5 Salud: condiciones, lesiones, banderas, medicamentos, antecedentes] --> S6
+  S6[6 Estilo de vida: sueño, estrés, pasos, otros deportes, nutrición, hábitos] --> SAVE[Guardar respuestas]
+  SAVE --> BTN[Botón Generar mi plan]
+  BTN --> JSON[Empaquetar como JSON]
+  JSON --> FLAG{Alguna bandera de seguridad marcada}
+  FLAG -->|Sí| R1[Rojo]
+  FLAG -->|No| COND{Condición, lesión o medicación relevante}
+  COND -->|No| G1[Verde]
+  COND -->|Sí| CHAIN[Evaluar cadena: condición, estado, control, síntomas, tratamiento, restricciones, intensidad]
+  CHAIN --> CTRL{Controlada, estable y sin alarma}
+  CTRL -->|Sí| O1[Naranja]
+  CTRL -->|No o descontrolada| R1
+  G1 --> MG[Mensaje verde: puedes generar programa]
+  O1 --> MO[Mensaje naranja: programa con precauciones]
+  R1 --> MR[Mensaje rojo: requiere valoración profesional]
+  MG --> PROFILE[Construir perfil estructurado]
+  MO --> PROFILE
+  MR --> NOTIFY[Notificar al entrenador: Cliente requiere revisión]
+  PROFILE --> LOG[Registrar semáforo y motivo en bitácora]
+  NOTIFY --> LOG
+  classDef g fill:#dcfce7,stroke:#16a34a,color:#052e16
+  classDef o fill:#fef3c7,stroke:#f59e0b,color:#451a03
+  classDef r fill:#fee2e2,stroke:#dc2626,color:#450a0a
+  class G1,MG g
+  class O1,MO o
+  class R1,MR,NOTIFY r
+    </pre></div>
+  </section>
+
+  <section id="generacion">
+    <h2>3. Generación de la rutina</h2>
+    <p>La IA calcula, puntúa y explica. El entrenador ve el ranking y puede elegir otro sistema.</p>
+    <div class="scroll"><pre class="mermaid">
+flowchart TD
+  P[Perfil estructurado] --> LV{Nivel de experiencia}
+  LV -->|Principiante| V1[Intensidad RPE 7 a 8]
+  LV -->|Intermedio| V2[Intensidad RPE 8 a 9]
+  LV -->|Avanzado| V3[Intensidad RPE 8 a 10 y técnicas avanzadas]
+  V1 --> VOL
+  V2 --> VOL
+  V3 --> VOL
+  VOL[Volumen semanal según objetivo, tiempo, recuperación, otros deportes y lesiones] --> H
+  H[Aplicar jerarquía: objetivo, restricciones, disponibilidad, recuperación, deporte, experiencia, preferencias, equipo] --> EV[Mapear eventos de alta demanda y fatiga]
+  EV --> C[Generar sistemas candidatos]
+  C --> M1[Estructura principal: split por grupos musculares como método base. Full Body solo si hay pocos días]
+  C --> M2[Modificadores: especialización, deporte, fuerza, calistenia, híbrido, circuitos]
+  M1 --> SC[Puntuar 0 a 100 con criterios ponderados y prioridad a los splits]
+  M2 --> SC
+  SC --> RANK[Ranking con explicación]
+  RANK --> ADMC{Entrenador elige sistema}
+  ADMC --> EX[Seleccionar ejercicios según equipo, cargas, nivel y preferencias]
+  EX --> INJ{Ejercicio incompatible con lesión o restricción}
+  INJ -->|Sí| SUB[Sustituir automáticamente]
+  INJ -->|No| PRM
+  SUB --> PRM[Series, repeticiones, RIR o RPE y descansos]
+  PRM --> WU[Agregar calentamiento y cardio]
+  WU --> PROGS[Definir progresión y fecha orientativa de revisión]
+  PROGS --> VAL[Validar JSON contra esquema]
+  VAL -->|Inválido| RETRY[Reintentar o marcar error]
+  RETRY --> EX
+  VAL -->|Válido| DRAFT[Guardar como borrador, no visible al cliente]
+  DRAFT --> APP{Entrenador revisa}
+  APP -->|Edita manual o con instrucciones| EX
+  APP -->|Aprueba| PUB[Publicar al cliente y archivar versión anterior]
+  classDef d fill:#dbeafe,stroke:#1d4ed8,color:#0f1b4d
+  class ADMC,APP d
+    </pre></div>
+  </section>
+
+  <section id="cliente">
+    <h2>4. Panel del cliente</h2>
+    <p>Estados de la pantalla de inicio y los módulos disponibles. Plan indicado entre paréntesis donde aplica.</p>
+    <div class="scroll"><pre class="mermaid">
+flowchart TD
+  LOGIN([Inicio de sesión]) --> ST{Estado de la cuenta}
+  ST -->|Suscripción vencida| EXP[Aviso y opciones de renovar]
+  ST -->|Semáforo rojo| PEND[Aviso rojo: pendiente de valoración]
+  ST -->|Sin rutina aprobada| NOR[Bienvenida: programa pendiente de asignación]
+  ST -->|Activa| HOME[Mi panel: saludo, plan, resumen, próxima sesión, avisos, suscripción]
+  EXP --> SUBS
+  HOME --> DAY{Hoy}
+  DAY -->|Descanso| REST[Mensaje motivacional]
+  DAY -->|Entrena| TIP[Alerta pre-entrenamiento: hidratación, sueño, nutrición, respiración]
+  TIP --> WO[Mi entrenamiento]
+  WO --> EXD[Clic en ejercicio: video con IA e indicaciones]
+  WO --> LOGSET[Registrar peso y repeticiones por serie]
+  LOGSET --> DONE[Confirmar sesión]
+  DONE --> SAVED[Guardar resultados visibles para cliente y entrenador]
+  HOME --> NAV{Menú}
+  NAV --> PROF[Mi perfil: datos, objetivos, disponibilidad, equipo, contraseña, notificaciones]
+  NAV --> PRG[Mi progreso: peso, medidas, cargas, constancia, gráficas Premium]
+  NAV --> FUP[Seguimiento: evaluación cada 4 o 2 semanas]
+  NAV --> LIB[Biblioteca: buscador y filtros por músculo y equipo]
+  NAV --> SUP[Suplementación: 35 fichas]
+  NAV --> INJU[Lesiones frecuentes: 50 fichas]
+  NAV --> SUBS[Mi suscripción: cambiar, renovar, cancelar, pagos]
+  NAV --> SUP2[Atención al cliente: FAQ y solicitudes]
+  FUP --> SEND[Enviar información para actualizar programa]
+  SEND --> TOADM[Llega al entrenador y a la IA]
+    </pre></div>
+  </section>
+
+  <section id="admin">
+    <h2>5. Panel administrativo</h2>
+    <p>Ocho módulos y el ciclo de actualización de rutinas.</p>
+    <div class="scroll"><pre class="mermaid">
+flowchart TD
+  AL([Login administrador]) --> DASH[Inicio: clientes, activos, cuestionarios por revisar, rutinas pendientes, soporte, alertas]
+  DASH --> MOD{Módulo}
+  MOD --> CL[Gestión de clientes]
+  MOD --> QS[Cuestionarios]
+  MOD --> RT[Gestión de rutinas]
+  MOD --> EXL[Biblioteca de ejercicios]
+  MOD --> SG[Seguimiento y progreso]
+  MOD --> PG[Suscripciones y pagos]
+  MOD --> CS[Atención al cliente]
+  MOD --> CT[Contenido: suplementos, lesiones, tips]
+  CL --> TB[Tabla con filtros: nuevos, activos, pendientes, vencidos, suspendidos]
+  TB --> FICHA[Ficha: personal, física, cuestionario, plan, rutina actual, historial, notas privadas]
+  FICHA --> ACT[Editar, cambiar plan, suspender o reactivar, ver pagos]
+  QS --> SEM[Ver semáforo y motivo]
+  SEM -->|Rojo| RV[Autorizar, pedir información, programa restringido o pausar]
+  RT --> PEN[Rutinas pendientes de aprobación]
+  PEN --> EDIT[Editar manual o con instrucciones a la IA]
+  EDIT --> APR[Aprobar y asignar]
+  APR --> HIST[Versión anterior queda en historial]
+  SG --> SUGG[La IA sugiere actualización o adelantar revisión y explica por qué]
+  SUGG --> ASK{Solicitar nueva rutina}
+  ASK -->|Sí| NEWP[IA genera propuesta]
+  NEWP --> EDIT
+  ASK -->|No| KEEP[Rutina sigue vigente]
+  RT --> DATE[Fecha orientativa de revisión]
+  DATE --> NEAR[Aviso cuando se aproxima]
+  NEAR --> ASK
+  classDef d fill:#dbeafe,stroke:#1d4ed8,color:#0f1b4d
+  class ASK,RV d
+    </pre></div>
+  </section>
+</div>
