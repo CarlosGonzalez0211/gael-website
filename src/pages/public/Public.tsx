@@ -36,7 +36,7 @@ export function Home() {
         <div className="container grid g2" style={{ alignItems: 'center', gap: 40 }}>
           <div className="stack">
             <span className="badge" style={{ background: 'rgba(255,255,255,.14)', color: '#fff', alignSelf: 'flex-start' }}>Entrenamiento personalizado · revisado por tu entrenador</span>
-            <h1>Un programa hecho para ti, no para todos.</h1>
+            <h1>Un entrenamiento hecho para ti, no para todos.</h1>
             <p>Cuéntanos tu objetivo, tu experiencia, tu tiempo y tu equipo. Preparamos tu rutina y tu entrenador la revisa antes de que empieces.</p>
             <div className="row">
               <Link to="/registro" className="btn primary lg">Empieza ahora</Link>
