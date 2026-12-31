@@ -1,8 +1,9 @@
-import { List } from '@phosphor-icons/react'
+import { List, User } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BRAND } from '../data/content'
 import { useStore } from '../state/store'
+import { AddSheet, TabBar, isFocusScreen, type AddView, type ShellContext } from './AppShell'
 
 export function Logo({ to = '/', bare }: { to?: string; bare?: boolean }) {
   return (
@@ -64,16 +65,23 @@ export interface NavItem { to: string; label: string; icon: ReactNode; end?: boo
 export function PanelLayout({ role, items }: { role: 'cliente' | 'admin'; items: NavItem[] }) {
   const { session, logout, me } = useStore()
   const [open, setOpen] = useState(false)
+  const [add, setAdd] = useState<AddView | null>(null)
   const loc = useLocation()
   const nav = useNavigate()
   if (!session || session.role !== role) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
+  const client = role === 'cliente' && me
+  const tabs = client && !isFocusScreen(loc.pathname)
+  const shell: ShellContext = { openAdd: (v = 'menu') => setAdd(v) }
   return (
-    <>
-      <div className="demo-banner">Prototipo de frontend con datos de demostración · sin base de datos conectada</div>
-      <div className="mobilebar">
+    <div className={tabs ? 'has-tabs' : undefined}>
+      <div className="demo-banner">Prototipo con datos de demostración</div>
+      {client ? <div className="mobilebar client-bar">
+        <Logo to="/app" />
+        <Link to="/app/mas" className="icon-btn" aria-label="Perfil y más secciones"><User size={20} aria-hidden /></Link>
+      </div> : <div className="mobilebar">
         <button className="btn sm" aria-label="Abrir menú" onClick={() => setOpen(true)}><List size={18} aria-hidden /></button>
-        <Logo to={role === 'admin' ? '/admin' : '/app'} />
-      </div>
+        <Logo to="/admin" />
+      </div>}
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="shell">
         <aside className={`side ${open ? 'open' : ''}`} onClick={() => setOpen(false)} aria-label="Navegación del panel">
@@ -89,9 +97,11 @@ export function PanelLayout({ role, items }: { role: 'cliente' | 'admin'; items:
             <button className="btn sm" onClick={() => { logout(); nav('/') }}>Cerrar sesión</button>
           </div>
         </aside>
-        <div className="main"><Outlet /></div>
+        <div className="main"><Outlet context={shell} /></div>
       </div>
-    </>
+      {tabs && <TabBar onAdd={() => setAdd('menu')} />}
+      {client && <AddSheet me={client} view={add} setView={setAdd} />}
+    </div>
   )
 }
 

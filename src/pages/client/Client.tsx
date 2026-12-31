@@ -11,64 +11,6 @@ import type { Client, Plan, SessionLog } from '../../types'
 const useMe = () => { const s = useStore(); return { ...s, me: s.me! } }
 const todayIdx = () => (new Date().getDay() + 6) % 7
 
-/* ───────────── Inicio ───────────── */
-export function ClientHome() {
-  const { me, markRead } = useMe()
-  const unread = me.notices.filter(n => !n.read)
-  const r = me.routine
-  const today = r?.sessions.find(s => s.day === todayIdx())
-  const doneToday = me.logs.some(l => l.completed && l.date.slice(0, 10) === new Date().toISOString().slice(0, 10))
-  const expired = me.status === 'vencido'
-  const tip = TIPS[new Date().getDate() % TIPS.length]
-  const reviewIn = daysUntil(r?.reviewDate)
-  const completed = me.logs.filter(l => l.completed).length
-  const thisWeek = me.logs.filter(l => l.completed && Date.now() - new Date(l.date).getTime() < 7 * 86400000).length
-  return (
-    <div className="stack">
-      <PageHead title={`Hola, ${me.name.split(' ')[0]}`} sub={r ? `Objetivo: ${GOAL_LABEL[r.goal]} · Plan de entrenamiento: ${r.name}` : 'Bienvenido a tu panel'} actions={<PlanBadge p={me.plan} />} />
-      {expired && <Alert tone="amber" title="Tu suscripción venció">Renueva para recuperar el acceso a tu rutina y seguimiento. <Link to="/app/suscripcion">Ver opciones</Link></Alert>}
-      {unread.length > 0 && (
-        <Alert tone="blue" title={`Avisos nuevos (${unread.length})`}>
-          <div className="stack-s">{unread.map(n => <div key={n.id}>{n.text} <span className="tiny muted">· {n.from === 'entrenador' ? 'Tu entrenador' : 'Plataforma'}, {fmtDate(n.date, false)}</span></div>)}</div>
-          <div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => markRead(me.id)}>Marcar como leídos</button></div>
-        </Alert>
-      )}
-      {me.plan === 'free' && <Alert tone="blue" title="Estás en el plan gratuito">Explora la <Link to="/app/biblioteca">biblioteca</Link>, los <Link to="/app/tips">consejos</Link> y la <Link to="/rutina-muestra">rutina de muestra</Link>. Para recibir tu programa personalizado, <Link to="/app/suscripcion">elige Plus o Premium</Link>.</Alert>}
-      {me.plan !== 'free' && !me.answers && <Alert tone="amber" title="Programa pendiente: completa tu cuestionario"><Link className="btn sm primary" to="/app/cuestionario">Empezar cuestionario</Link></Alert>}
-      {me.safety?.semaforo === 'rojo' && !r && <Alert tone="red" title="Tu programa está pendiente de valoración">Tu entrenador está revisando tu caso. Te avisaremos aquí. <Link to="/app/resultado">Ver detalle</Link></Alert>}
-      {me.answers && me.safety?.semaforo !== 'rojo' && !r && <Alert tone="amber" title="Tu programa está pendiente de asignación">Tu entrenador está revisando la propuesta de rutina. Te avisaremos cuando esté lista.</Alert>}
-
-      {r && !expired && (
-        <>
-          <div className="grid g4">
-            <Kpi value={thisWeek} label="Entrenamientos esta semana" /><Kpi value={completed} label="Entrenamientos totales" />
-            <Kpi value={r.sessions.length} label="Sesiones por semana" /><Kpi value={reviewIn === undefined ? '—' : reviewIn > 0 ? `${reviewIn} d` : 'Hoy'} label="Próxima revisión de rutina" />
-          </div>
-          <div className="card stack">
-            <div className="row between"><h3>Hoy</h3><span className="small muted">{DAY_NAMES[todayIdx()]}</span></div>
-            {today ? (
-              doneToday ? <p>Ya completaste <b>{today.name}</b> hoy. Buen trabajo.</p> : (
-                <>
-                  <div className="row between"><div><b>{today.name}</b><div className="small muted">{today.muscles.join(', ')} · {today.exercises.length} ejercicios</div></div><Link className="btn primary" to={`/app/entrenamiento/${r.sessions.indexOf(today)}`}>Empezar entrenamiento</Link></div>
-                  <Alert tone="" title={`Antes de entrenar · ${tip.t}`}>{tip.d}</Alert>
-                </>
-              )
-            ) : <p>Hoy es día de descanso. Recuperarte también es parte del programa. {r.sessions.length ? `Tu próxima sesión es ${nextSession(r.sessions.map(s => s.day), r.sessions)}.` : ''}</p>}
-          </div>
-          <div className="card stack-s"><h3>Resumen de tu rutina</h3><WeekStrip routine={r} /><div className="row"><Link to="/app/entrenamiento" className="btn sm">Ver mi entrenamiento</Link><span className="small muted">Actualizada: {fmtDate(r.approvedAt)} · Tu rutina sigue vigente</span></div></div>
-        </>
-      )}
-      <div className="card row between"><div><b>Suscripción</b> <PlanBadge p={me.plan} /> <StatusBadge s={me.status} /></div><span className="small muted">{me.renewalAt ? `Renueva el ${fmtDate(me.renewalAt)}` : 'Sin renovación programada'}</span></div>
-    </div>
-  )
-}
-function nextSession(days: number[], sessions: { name: string; day: number }[]) {
-  const t = todayIdx()
-  const sorted = [...sessions].sort((a, b) => ((a.day - t + 7) % 7) - ((b.day - t + 7) % 7))
-  const n = sorted.find(s => s.day !== t) ?? sorted[0]
-  return `${n.name} el ${DAY_NAMES[n.day].toLowerCase()}`
-}
-
 /* ───────────── Mi entrenamiento ───────────── */
 export function MyTraining() {
   const { me } = useMe()

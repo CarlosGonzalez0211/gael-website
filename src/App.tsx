@@ -1,10 +1,11 @@
-import { BookOpen, Barbell, ChartLineUp, ChatCircle, ClipboardText, CreditCard, FirstAid, House, Lightbulb, NotePencil, Pill, Receipt, User, Users } from '@phosphor-icons/react'
+import { BookOpen, Barbell, ChartLineUp, ChatCircle, ClipboardText, CreditCard, FirstAid, ForkKnife, House, Lightbulb, NotePencil, Pill, Receipt, User, Users } from '@phosphor-icons/react'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { PanelLayout, PublicLayout, type NavItem } from './components/Layouts'
 import { About, FaqPage, HowItWorks, Legal, Login, Plans, PublicTips, Register, SampleRoutine } from './pages/public/Public'
 import { Questionnaire, QuestionnaireResult } from './pages/onboarding/Questionnaire'
-import { ClientHome, FollowUp, Injuries, Library, LibraryDetail, MyTraining, Profile, Progress, SessionRunner, Subscription, Supplements, Support, TipsLibrary } from './pages/client/Client'
+import { FollowUp, Injuries, Library, LibraryDetail, MyTraining, Profile, Progress, SessionRunner, Subscription, Supplements, Support, TipsLibrary } from './pages/client/Client'
+import { MorePage, Nutrition, Today } from './pages/client/Today'
 import { AdminContent, AdminHome, AdminLibrary, AdminPayments, AdminProgress, AdminQuestionnaires, AdminRoutines, AdminSupport, ClientFile, Clients, RoutineEditor } from './pages/admin/Admin'
 import { useStore } from './state/store'
 
@@ -17,8 +18,9 @@ export default function App() {
   const { me, clients } = useStore()
   const unread = me?.notices.filter(n => !n.read).length
   const clientNav: NavItem[] = [
-    { to: '/app', label: 'Inicio', icon: <House size={18} weight="light" />, end: true, badge: unread },
+    { to: '/app', label: 'Hoy', icon: <House size={18} weight="light" />, end: true, badge: unread },
     { to: '/app/entrenamiento', label: 'Mi entrenamiento', icon: <Barbell size={18} weight="light" /> },
+    { to: '/app/nutricion', label: 'Nutrición', icon: <ForkKnife size={18} weight="light" /> },
     { to: '/app/progreso', label: 'Mi progreso', icon: <ChartLineUp size={18} weight="light" /> },
     { to: '/app/seguimiento', label: 'Seguimiento', icon: <NotePencil size={18} weight="light" /> },
     { to: '/app/biblioteca', label: 'Biblioteca', icon: <BookOpen size={18} weight="light" /> },
@@ -61,7 +63,9 @@ export default function App() {
           <Route path="terminos" element={<Legal kind="terminos" />} />
         </Route>
         <Route path="app" element={<PanelLayout role="cliente" items={clientNav} />}>
-          <Route index element={<ClientHome />} />
+          <Route index element={<Today />} />
+          <Route path="nutricion" element={<Nutrition />} />
+          <Route path="mas" element={<MorePage items={clientNav} />} />
           <Route path="cuestionario" element={<Questionnaire />} />
           <Route path="resultado" element={<QuestionnaireResult />} />
           <Route path="entrenamiento" element={<MyTraining />} />
