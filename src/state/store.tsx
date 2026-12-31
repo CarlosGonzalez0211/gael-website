@@ -28,7 +28,7 @@ interface Ctx {
   login: (role: 'cliente' | 'admin', clientId?: string) => void
   loginWithEmail: (email: string) => boolean
   logout: () => void
-  register: (name: string, email: string, plan: Plan) => string
+  register: (name: string, email: string) => string
   resetDemo: () => void
   patch: (id: string, fn: (c: Client) => Client) => void
   submitQuestionnaire: (id: string, a: Answers) => void
@@ -81,14 +81,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       logout: () => setSt(s => ({ ...s, session: null })),
       resetDemo: () => { const seed = { session: null, clients: buildSeed() }; setSt(seed) },
-      register: (name, email, plan) => {
+      register: (name, email) => {
         const id = uid('c')
         const c: Client = {
-          id, name, email, plan, status: 'nuevo', registeredAt: nowIso(), history: [], notes: [], logs: [], measures: [], evaluations: [],
-          notices: [{ id: uid('n'), date: nowIso(), text: plan === 'free' ? '¡Bienvenido! Explora la rutina de muestra y los contenidos gratuitos.' : '¡Bienvenido! Completa tu cuestionario para que preparemos tu programa.', read: false, from: 'sistema' }],
-          payments: plan === 'free' ? [] : [{ id: uid('p'), date: nowIso(), amount: plan === 'plus' ? 219 : 259, concept: `Suscripción ${plan === 'plus' ? 'Plus' : 'Premium'}`, status: 'pagado' }],
-          tickets: [], suggestions: [], activity: [{ date: nowIso(), text: 'Cuenta creada' }],
-          renewalAt: plan === 'free' ? undefined : new Date(Date.now() + 30 * 86400000).toISOString(),
+          id, name, email, plan: 'free', status: 'nuevo', registeredAt: nowIso(), history: [], notes: [], logs: [], measures: [], evaluations: [],
+          notices: [{ id: uid('n'), date: nowIso(), text: '¡Bienvenido! Explora la rutina de muestra y los contenidos gratuitos.', read: false, from: 'sistema' }],
+          payments: [], tickets: [], suggestions: [], activity: [{ date: nowIso(), text: 'Cuenta creada' }],
         }
         setSt(s => ({ session: { role: 'cliente', clientId: id }, clients: [c, ...s.clients] }))
         return id

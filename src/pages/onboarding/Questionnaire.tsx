@@ -177,6 +177,7 @@ export function Questionnaire() {
     return { ...(me?.answers ?? {}), nombre: me?.answers?.nombre ?? me?.name ?? '' }
   })
   const [i, setI] = useState(0)
+  const [consent, setConsent] = useState(false)
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify(a)) } catch { /* ignore */ } }, [a, key])
   const sec = SECTIONS[i]
   const set = (id: string, v: any) => setA(p => ({ ...p, [id]: v }))
@@ -197,11 +198,12 @@ export function Questionnaire() {
         {visible.map(q => <Field key={q.id} q={q} a={a} set={set} />)}
       </div>
       {!ok && <p className="small muted">Falta responder: {missing.slice(0, 3).join(' · ')}{missing.length > 3 ? ` y ${missing.length - 3} más` : ''}</p>}
+      {i === SECTIONS.length - 1 && <label className="row small" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>Autorizo el tratamiento de mis datos de salud para elaborar mi programa de entrenamiento. <Link to="/privacidad">Aviso de privacidad</Link>.</span></label>}
       <div className="row between">
         <button className="btn" disabled={i === 0} onClick={() => { setI(i - 1); window.scrollTo(0, 0) }}>Anterior</button>
         {i < SECTIONS.length - 1
           ? <button className="btn primary" disabled={!ok} onClick={() => { setI(i + 1); window.scrollTo(0, 0) }}>Siguiente</button>
-          : <button className="btn primary lg" disabled={!allDone} onClick={() => { submitQuestionnaire(me.id, a); try { localStorage.removeItem(key) } catch { /* ignore */ } nav('/app/resultado') }}>Generar mi plan</button>}
+          : <button className="btn primary lg" disabled={!allDone || !consent} onClick={() => { submitQuestionnaire(me.id, a); try { localStorage.removeItem(key) } catch { /* ignore */ } nav('/app/resultado') }}>Generar mi plan</button>}
       </div>
     </div>
   )

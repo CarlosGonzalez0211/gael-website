@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { BRAND, COMPARISON, FAQ, PLANS, STEPS, TIPS } from '../../data/content'
 import { SAMPLE_ANSWERS } from '../../data/seed'
 import { evaluateSafety } from '../../engine/safety'
@@ -8,7 +8,6 @@ import { Section } from '../../components/Layouts'
 import { Alert, fmtMoney } from '../../components/ui'
 import { SessionCard } from '../../components/Exercise'
 import { useStore } from '../../state/store'
-import type { Plan } from '../../types'
 
 function PlanCards({ cta = true }: { cta?: boolean }) {
   return (
@@ -20,7 +19,10 @@ function PlanCards({ cta = true }: { cta?: boolean }) {
           <div><span className="price">{p.price === 0 ? '$0' : fmtMoney(p.price)}</span> <span className="muted small">{p.period}</span></div>
           <div className="small"><b>Seguimiento:</b> {p.followUp}</div>
           <ul>{p.features.map(f => <li key={f}>{f}</li>)}</ul>
-          {cta && <Link to={`/registro?plan=${p.id}`} className={`btn ${p.highlight ? 'primary' : ''}`} style={{ marginTop: 'auto' }}>{p.id === 'free' ? 'Crear cuenta gratis' : `Contratar ${p.name}`}</Link>}
+          {cta && <div className="stack-s" style={{ marginTop: 'auto' }}>
+            <Link to="/registro" className={`btn ${p.highlight ? 'primary' : ''}`}>Crear cuenta gratis</Link>
+            {p.price > 0 && <p className="tiny muted" style={{ textAlign: 'center' }}>Lo activas después, desde tu panel.</p>}
+          </div>}
         </div>
       ))}
     </div>
@@ -217,26 +219,18 @@ export function Login() {
 }
 
 export function Register() {
-  const [sp] = useSearchParams()
   const { register } = useStore(); const nav = useNavigate()
-  const [plan, setPlan] = useState<Plan>((['free', 'plus', 'premium'].includes(sp.get('plan') ?? '') ? sp.get('plan') : 'free') as Plan)
-  const [f, setF] = useState({ name: '', email: '', pw: '', terms: false, health: false })
-  const paid = plan !== 'free'
-  const valid = f.name && f.email.includes('@') && f.pw.length >= 8 && f.terms && (!paid || f.health)
+  const [f, setF] = useState({ name: '', email: '', pw: '', terms: false })
+  const valid = f.name && f.email.includes('@') && f.pw.length >= 8 && f.terms
   return (
     <Section>
-      <form className="card stack" style={{ maxWidth: 560, margin: '0 auto' }} onSubmit={e => { e.preventDefault(); register(f.name, f.email, plan); nav(paid ? '/app/cuestionario' : '/app') }}>
+      <form className="card stack" style={{ maxWidth: 560, margin: '0 auto' }} onSubmit={e => { e.preventDefault(); register(f.name, f.email); nav('/app') }}>
         <h2>Crea tu cuenta</h2>
         <label className="field">Nombre completo<input id="name" type="text" required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>
         <label className="field">Correo<input id="email" type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
         <label className="field">Contraseña (mínimo 8 caracteres)<input id="pw" type="password" required minLength={8} value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} autoComplete="new-password" /></label>
-        <div className="stack-s"><span style={{ fontWeight: 500, fontSize: 14 }}>Plan</span>
-          <div className="opts">{PLANS.map(p => <label key={p.id} className={`opt ${plan === p.id ? 'on' : ''}`}><input type="radio" name="plan" checked={plan === p.id} onChange={() => setPlan(p.id)} />{p.name} · {p.price ? fmtMoney(p.price) + '/mes' : '$0'}</label>)}</div>
-        </div>
         <label className="row small" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}><input type="checkbox" checked={f.terms} onChange={e => setF({ ...f, terms: e.target.checked })} /><span>Acepto los <Link to="/terminos">términos</Link> y el <Link to="/privacidad">aviso de privacidad</Link>.</span></label>
-        {paid && <label className="row small" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}><input type="checkbox" checked={f.health} onChange={e => setF({ ...f, health: e.target.checked })} /><span>Autorizo el tratamiento de mis datos de salud para elaborar mi programa de entrenamiento.</span></label>}
-        {paid && <Alert tone="blue">El cobro se simula en este prototipo. La pasarela de pagos se conectará más adelante.</Alert>}
-        <button className="btn primary" disabled={!valid}>{paid ? 'Crear cuenta y continuar' : 'Crear cuenta gratis'}</button>
+        <button className="btn primary" disabled={!valid}>Crear cuenta gratis</button>
         <p className="small muted">¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></p>
       </form>
     </Section>
