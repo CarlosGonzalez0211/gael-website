@@ -4,11 +4,11 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { BRAND } from '../data/content'
 import { useStore } from '../state/store'
 
-export function Logo({ to = '/' }: { to?: string }) {
+export function Logo({ to = '/', bare }: { to?: string; bare?: boolean }) {
   return (
-    <Link to={to} className="logo">
+    <Link to={to} className="logo" aria-label={BRAND}>
       <svg viewBox="0 0 28 16" fill="none" aria-hidden="true"><path d="M1 9h6l2.5-6 3.5 11 3-8 1.5 3H27" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      {BRAND}
+      {!bare && BRAND}
     </Link>
   )
 }
@@ -23,7 +23,7 @@ export function PublicLayout() {
       <header className="topbar">
         <div className="container">
           <div className="bar">
-          <Logo />
+          <Logo bare />
           <button className="btn sm menu-btn" aria-expanded={open} aria-label="Menú" onClick={() => setOpen(o => !o)}><List size={16} aria-hidden /> Menú</button>
           <nav className={`nav ${open ? 'open' : ''}`} onClick={() => setOpen(false)} aria-label="Principal">
             {links.map(([to, l]) => <NavLink key={to} to={to} end className={({ isActive }) => `link ${isActive ? 'active' : ''}`}>{l}</NavLink>)}

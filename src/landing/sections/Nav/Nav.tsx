@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, easeClinical, easeOutSoft } from '../../components/ui'
 import { journey, journeyLabels } from '../../content/navigation'
@@ -29,7 +29,7 @@ function useActiveSection() {
 
 function EcgGlyph() {
   return (
-    <svg viewBox="0 0 28 16" className="hidden h-4 w-7 text-accent xl:block" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 28 16" className="h-4 w-7 text-accent" fill="none" aria-hidden="true">
       <path
         d="M1 9h6l2.5-6 3.5 11 3-8 1.5 3H27"
         stroke="currentColor"
@@ -49,16 +49,8 @@ export function Nav() {
   const active = useActiveSection()
 
   const [open, setOpen] = useState(false)
-  const [hidden, setHidden] = useState(false)
   const menuRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
-
-  const { scrollY } = useScroll()
-  useMotionValueEvent(scrollY, 'change', (latest) => {
-    const prev = scrollY.getPrevious() ?? 0
-    if (Math.abs(latest - prev) < 4) return
-    setHidden(latest > prev && latest > 160)
-  })
 
   // Lock body scroll while the mobile menu is open.
   useEffect(() => {
@@ -135,24 +127,18 @@ export function Nav() {
 
   return (
     <>
-      <header className="fixed inset-x-4 top-4 z-50 md:inset-x-auto md:left-1/2 md:w-max md:-translate-x-1/2">
-        <motion.div
-          animate={{ y: hidden && !open ? '-150%' : '0%' }}
-          transition={{ duration: reduce ? 0 : 0.5, ease: easeClinical }}
-          onFocusCapture={() => setHidden(false)}
-        >
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-surface">
           <nav
             aria-label={c.mainLabel}
-            className="flex items-center justify-between gap-2 rounded-full bg-paper/75 py-1.5 pr-1.5 pl-4 shadow-soft ring-1 ring-line backdrop-blur-xl md:gap-6 md:pl-5 lg:gap-3 xl:gap-5"
+            className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 md:px-6"
           >
             <a
               href="#inicio"
               aria-label={c.homeLabel}
               onClick={() => setOpen(false)}
-              className="flex shrink-0 items-center gap-2 font-display text-lg leading-none font-normal tracking-tight text-ink"
+              className="flex min-h-11 shrink-0 items-center"
             >
               <EcgGlyph />
-              {site.name}
             </a>
 
             <ul className="hidden items-center gap-0.5 lg:flex">
@@ -163,17 +149,10 @@ export function Nav() {
                     <a
                       href={`#${j.id}`}
                       aria-current={isActive ? 'true' : undefined}
-                      className={`relative block rounded-full px-2.5 py-2.5 text-[13px] leading-5 font-medium whitespace-nowrap transition-colors duration-500 ease-clinical xl:px-3 ${
+                      className={`relative block px-2.5 py-2.5 text-[13px] leading-5 font-medium whitespace-nowrap transition-colors duration-500 ease-clinical xl:px-3 ${
                         isActive ? 'text-accent' : 'text-muted hover:text-ink'
                       }`}
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId="nav-active-pill"
-                          transition={layoutTransition}
-                          className="absolute inset-0 rounded-full bg-accent-soft"
-                        />
-                      )}
                       <span className="relative">{labels[j.id]}</span>
                     </a>
                   </li>
@@ -185,7 +164,7 @@ export function Nav() {
               <div
                 role="group"
                 aria-label={c.langGroupLabel}
-                className="flex h-11 items-center rounded-full bg-mist/70 p-0.5 ring-1 ring-line"
+                className="flex h-11 items-center"
               >
                 {LANGS.map((l) => {
                   const pressed = lang === l
@@ -197,17 +176,10 @@ export function Nav() {
                       lang={l}
                       aria-label={c.langSwitchLabels[l]}
                       onClick={() => setLang(l)}
-                      className={`relative h-full w-11 rounded-full font-mono text-[11px] font-medium tracking-wider transition-colors duration-500 ease-clinical ${
-                        pressed ? 'text-ink' : 'text-muted hover:text-ink'
+                      className={`relative h-full w-9 font-mono text-[11px] font-medium tracking-wider transition-colors duration-500 ease-clinical ${
+                        pressed ? 'text-ink underline decoration-accent decoration-2 underline-offset-8' : 'text-muted hover:text-ink'
                       }`}
                     >
-                      {pressed && (
-                        <motion.span
-                          layoutId="nav-lang-pill"
-                          transition={layoutTransition}
-                          className="absolute inset-0 rounded-full bg-surface shadow-soft ring-1 ring-line"
-                        />
-                      )}
                       <span className="relative">{c.langCodes[l]}</span>
                     </button>
                   )
@@ -235,7 +207,7 @@ export function Nav() {
                 aria-controls="mobile-menu"
                 aria-label={open ? c.closeMenu : c.openMenu}
                 onClick={() => setOpen((v) => !v)}
-                className="relative grid size-11 place-items-center rounded-full bg-ink text-paper lg:hidden"
+                className="relative grid size-11 place-items-center text-ink lg:hidden"
               >
                 <motion.span
                   aria-hidden="true"
@@ -252,10 +224,9 @@ export function Nav() {
               </button>
             </div>
           </nav>
-        </motion.div>
       </header>
 
-      {/* Mobile overlay lives outside the blurred pill so `fixed inset-0` is relative to the viewport. */}
+      {/* Mobile overlay lives outside the header so `fixed inset-0` is relative to the viewport. */}
       <AnimatePresence>
         {open && (
           <motion.nav
