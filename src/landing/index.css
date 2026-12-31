@@ -1,7 +1,5 @@
 @import 'tailwindcss';
 
-@import '@fontsource-variable/fraunces/wght.css';
-@import '@fontsource-variable/fraunces/wght-italic.css';
 @import '@fontsource-variable/plus-jakarta-sans';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-500.css';
@@ -12,7 +10,7 @@
  * Never hard-code hex values in components.
  */
 @theme {
-  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-display: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
 
@@ -119,4 +117,13 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Headings and display numbers are heavy. Unlayered on purpose, so it wins over the font-light utilities. */
+h1,
+h2,
+h3,
+.font-display {
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }

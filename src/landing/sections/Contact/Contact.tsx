@@ -89,7 +89,7 @@ export function Contact() {
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-end md:gap-10">
           <Reveal className="md:col-span-8">
             <h2 className="text-[2.75rem] leading-[0.98] font-light text-paper md:text-7xl">
-              {c.titleLead} <em className="font-light text-accent-bright italic">{c.titleEmph}</em>
+              {c.titleLead} <em className="text-accent-bright not-italic">{c.titleEmph}</em>
             </h2>
           </Reveal>
           <Reveal delay={0.1} className="md:col-span-4 md:pb-2">

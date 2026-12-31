@@ -75,7 +75,7 @@ export function Hero() {
         <div className="max-w-4xl">
           <h1 className="text-[2.75rem] leading-[1] font-light text-paper [text-shadow:0_2px_30px_rgb(11_26_23/0.55)] md:text-7xl xl:text-[5.5rem]">
             {lines.map((words, i) => (
-              <span key={i} className={`block ${i === 1 ? 'text-accent-bright italic' : ''}`}>
+              <span key={i} className={`block ${i === 1 ? 'text-accent-bright' : ''}`}>
                 {words.map((word, j) => (
                   <span key={`${word}-${j}`}>
                     <span className="-mb-[0.14em] inline-block overflow-hidden pr-[0.1em] pb-[0.14em] align-bottom">
