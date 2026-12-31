@@ -131,6 +131,16 @@ export interface Client {
   tickets: Ticket[]
   suggestions: AiSuggestion[]
   activity: { date: string; text: string }[]
+  stages?: GoalStage[]
+  events?: CalendarEvent[]
+  reports?: MonthlyReport[]
+  swaps?: Swap[]
 }
+
+export interface GoalStage { id: string; mainGoal: string; stageGoal: string; startsOn: string; nextReview?: string; endedOn?: string }
+export interface CalendarEvent { id: string; activity: string; startsAt: string; durationMin?: number; priority: 'recreativa' | 'importante' | 'alta'; weekly: boolean }
+export interface ReportData { sessions: number; planned: number; compliance: number; sets: number; volumeKg: number; improved: string[] }
+export interface MonthlyReport { id: string; month: string; data: ReportData; comment: string; published: boolean }
+export interface Swap { id: string; from: string; to: string; comment: string; status: 'pending' | 'approved' | 'rejected'; date: string }
 
 export type Session = { role: 'cliente'; clientId: string } | { role: 'admin' } | null

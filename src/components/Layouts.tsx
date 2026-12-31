@@ -54,14 +54,15 @@ export function PublicLayout() {
 export interface NavItem { to: string; label: string; icon: string; end?: boolean; badge?: number }
 
 export function PanelLayout({ role, items }: { role: 'cliente' | 'admin'; items: NavItem[] }) {
-  const { session, logout, me } = useStore()
+  const { session, logout, me, ready } = useStore()
   const [open, setOpen] = useState(false)
   const loc = useLocation()
   const nav = useNavigate()
+  if (!ready) return <div className="container section muted">Cargando…</div>
   if (!session || session.role !== role) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
   return (
     <>
-      <div className="demo-banner">Prototipo de frontend con datos de demostración · sin base de datos conectada</div>
+      <div className="demo-banner">Versión en desarrollo · todavía sin cobros en línea ni textos legales definitivos</div>
       <div className="mobilebar">
         <button className="btn sm" aria-label="Abrir menú" onClick={() => setOpen(true)}>☰</button>
         <Logo to={role === 'admin' ? '/admin' : '/app'} />
@@ -78,7 +79,7 @@ export function PanelLayout({ role, items }: { role: 'cliente' | 'admin'; items:
           ))}
           <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 16 }}>
             <Link to="/" className="btn sm">Ver sitio público</Link>
-            <button className="btn sm" onClick={() => { logout(); nav('/') }}>Cerrar sesión</button>
+            <button className="btn sm" onClick={async () => { await logout(); nav('/') }}>Cerrar sesión</button>
           </div>
         </aside>
         <div className="main"><Outlet /></div>

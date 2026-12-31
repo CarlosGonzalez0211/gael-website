@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alcance completo de la plataforma</title>
+<meta name="claude:search" content="Mapa completo de una plataforma de entrenamiento personalizado por suscripción: objetivo, funcionalidades filtrables por plan y etapa, implementación técnica, contenido por producir, metas y preguntas abiertas sobre el producto.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+/* layout: one reading column; summary and status first, filterable feature list, then build, goals, questions */
+:root{--bg:#f5f7fb;--ink:#132038;--mute:#56647e;--panel:#fff;--line:#ccd5e6;--blue:#1d5fd1;--warn:#a8481c;--ok:#1d7a4f;--f:Archivo,system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1422;--ink:#e6ecf8;--mute:#9aa8c4;--panel:#152035;--line:#2c3b58;--blue:#6ea1ff;--warn:#f0906a;--ok:#63cf9c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1422;--ink:#e6ecf8;--mute:#9aa8c4;--panel:#152035;--line:#2c3b58;--blue:#6ea1ff;--warn:#f0906a;--ok:#63cf9c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f)}
+main{max-width:860px;margin:auto;padding:32px 18px 80px}
+h1{font-size:clamp(26px,4.5vw,38px);font-weight:800;line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h2{font-size:22px;margin:52px 0 12px}h3{font-size:16px;margin:26px 0 8px}
+p,li{max-width:70ch}a{color:var(--blue)}.mute{color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:14px 0;list-style:none;counter-reset:s}
+.flow li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13.5px}
+.flow li::before{content:counter(s) " ";font-weight:800;color:var(--blue)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-top:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;align-items:center}
+.bar b{font-size:13px;margin-right:4px;min-width:48px}
+button{font:600 13px var(--f);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 13px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.area{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 16px 8px;margin-bottom:12px}
+.area ul{list-style:none;padding:0;margin:0}.area li{display:flex;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0;max-width:none}
+.tags{flex:none;font-size:12px;color:var(--mute);text-align:right;width:104px}
+.warn{color:var(--warn);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.goal{border-left:3px solid var(--blue);padding:2px 0 2px 14px;margin-bottom:18px}.goal h3{margin:0 0 4px}
+figure{margin:0 0 12px;overflow-x:auto}#map{display:block;width:100%;min-width:700px;height:auto}
+#map g{cursor:pointer}#map rect.n{fill:var(--panel);stroke:var(--line);stroke-width:1.5}#map g.c rect.n{stroke:var(--blue)}#map g.h rect.n{stroke:var(--ok)}
+#map g[aria-pressed="true"] rect.n{stroke-width:3.5;stroke:var(--ink)}
+#map text{fill:var(--ink);font:600 13px var(--f)}#map text.s{fill:var(--mute);font-weight:400;font-size:11.5px}
+#map .track{fill:var(--line)}#map .fill{fill:var(--ok)}#map path.e{fill:none;stroke:var(--mute);stroke-width:1.5}#map path.a{fill:var(--mute)}
+.legend{display:flex;gap:16px;font-size:13px}.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:2px solid var(--line)}
+.legend .h::before{border-color:var(--ok);background:var(--ok)}.legend .c::before{border-color:var(--blue)}
+.st{flex:none;width:84px;text-align:right;font-size:12px;color:var(--mute)}.st.h{color:var(--ok);font-weight:600}.st.c{color:var(--blue);font-weight:600}
+</style></head><body><main>
+<h1>Todo lo que necesita la plataforma para estar completa</h1>
+<p class="mute">Basado en tus cuatro documentos y en el sitio actual. Lo marcado con * es propuesta mía porque los documentos no lo definen.</p>
+<nav><a href="#progreso">Avance</a><a href="#objetivo">Objetivo</a><a href="#funciones">Funcionalidades</a><a href="#tecnica">Implementación</a><a href="#contenido">Contenido</a><a href="#metas">Metas</a><a href="#riesgos">Huecos y riesgos</a><a href="#preguntas">Preguntas</a></nav>
+
+<section id="progreso"><h2>Diagrama de avance</h2>
+<p>Actualizado al 30 de diciembre de 2026: <b id="total"></b>. Sigue las flechas para ver el orden de construcción y toca un bloque para ver sus tareas. En GitHub ya hay un prototipo con datos de demostración; aquí solo cuenta como hecho lo conectado y comprobado.</p>
+<p class="legend"><span class="h">Hecho</span><span class="c">En curso</span><span class="p">Pendiente</span></p>
+<figure><svg id="map" viewBox="0 0 860 430" aria-label="Orden de construcción de los módulos y su avance"></svg></figure>
+<div class="area" id="detail" aria-live="polite"></div></section>
+
+<section id="objetivo"><h2>Objetivo de la página</h2>
+<p><b>Convertir visitantes en suscriptores y darles un entrenamiento personalizado que puedan seguir, registrar y mejorar desde la misma plataforma.</b> La IA propone, el entrenador decide y el cliente entrena.</p>
+<div class="scroll"><table>
+<tr><th>Para quién</th><th>Qué obtiene</th></tr>
+<tr><td>Visitante</td><td>Entiende el servicio, ve una rutina de muestra y se registra</td></tr>
+<tr><td>Cliente (principiante a avanzado, gimnasio o casa)</td><td>Rutina adaptada, registro de cargas, progreso y ajustes</td></tr>
+<tr><td>Entrenador</td><td>Atiende más clientes: revisa en lugar de crear cada rutina desde cero</td></tr>
+</table></div>
+<ol class="flow"><li>Visita</li><li>Registro</li><li>Pago</li><li>Cuestionario</li><li>Cribado de seguridad</li><li>Propuesta de rutina</li><li>Aprobación</li><li>Entrena y registra</li><li>Evaluación</li><li>Ajuste</li></ol>
+<p>Planes: <b>Free</b> $0, <b>Plus</b> $219 MXN al mes (evaluación cada 28 días) y <b>Premium</b> $259 MXN al mes (cada 14 días, más análisis y herramientas). La seguridad y la calidad de la rutina son iguales en los de pago.</p></section>
+
+
+<section id="funciones"><h2>Funcionalidades</h2>
+<p>Las etapas 1 a 3 siguen la prioridad de desarrollo de tu documento de planes.</p>
+<div class="bar" id="fPlan"><b>Plan</b></div><div class="bar" id="fEtapa"><b>Etapa</b></div>
+<p class="mute" id="count" aria-live="polite"></p><div id="list"></div></section>
+
+<section id="tecnica"><h2>Implementación técnica</h2><div class="scroll"><table>
+<tr><th>Pieza</th><th>Qué hay que hacer</th></tr>
+<tr><td>Aplicación web</td><td>Agregar rutas y páginas privadas al sitio actual: cliente y entrenador. Diseño para celular primero, porque se usará entrenando*</td></tr>
+<tr><td>Base de datos y acceso</td><td>Crear las tablas en Supabase, cuentas con correo, recuperación de contraseña y reglas para que cada quien vea solo lo suyo</td></tr>
+<tr><td>Lógica de servidor</td><td>Funciones para permisos por plan, cribado de seguridad, publicación de rutinas y estadísticas</td></tr>
+<tr><td>Motor de IA</td><td>Cuestionario validado → perfil → seguridad → sistemas candidatos con puntuación → ejercicios de la biblioteca → propuesta. Se llama desde el servidor y solo con los datos necesarios</td></tr>
+<tr><td>Pagos</td><td>Suscripción mensual con avisos automáticos de cobro, fallo y cancelación. Proveedor por elegir (Stripe o Mercado Pago)*</td></tr>
+<tr><td>Tareas programadas</td><td>Abrir evaluaciones cada 14 o 28 días, vencer suscripciones, informes mensuales, recordatorios</td></tr>
+<tr><td>Videos e imágenes</td><td>Almacenamiento y revisión antes de publicar lo generado con IA</td></tr>
+<tr><td>Avisos</td><td>Dentro de la plataforma y por correo*</td></tr>
+<tr><td>Operación</td><td>Dominio, hosting, ambiente de pruebas, respaldos, registro de errores y control del gasto en IA*</td></tr>
+<tr><td>Legal y privacidad</td><td>Aviso de privacidad, consentimiento expreso para datos de salud (la ley mexicana los trata como sensibles), términos, cancelación y reembolsos, aviso de que no es consulta médica, edad mínima* y facturación*. Conviene que lo revise un abogado</td></tr>
+</table></div></section>
+
+<section id="contenido"><h2>Contenido que hay que producir</h2>
+<p>Sin esto el sistema funciona pero está vacío. Suele tardar más que el código.</p>
+<ul>
+<li><b>Biblioteca de ejercicios:</b> nombre, video, técnica, músculos, equipo, errores frecuentes y alternativas.</li>
+<li><b>Reglas de entrenamiento:</b> volumen, repeticiones, descansos, progresión, calentamiento y cardio, revisadas por un profesional.</li>
+<li><b>Reglas de seguridad</b> verde, naranja y rojo, basadas en PAR-Q+, ACSM y guías clínicas.</li>
+<li><b>35 fichas de suplementos</b> con referencias, y <b>50 fichas de lesiones</b> frecuentes.</li>
+<li><b>Consejos</b> de nutrición, descanso, recuperación y los avisos previos a entrenar.</li>
+<li><b>Página pública:</b> fotos reales, certificaciones, redes, rutina de muestra y preguntas frecuentes en cuatro categorías.</li>
+<li><b>Clientes hipotéticos de prueba</b> con la respuesta correcta esperada para cada uno.</li>
+</ul></section>
+
+<section id="metas"><h2>Metas y cuándo se cumplen</h2>
+<div class="goal"><h3>Etapa 0: decidir</h3>Nombre, planes, precios, reglas de seguridad y entrenamiento. <b>Lista cuando</b> las preguntas de abajo tengan respuesta.</div>
+<div class="goal"><h3>Etapa 1: vender y entregar Plus</h3>Página pública, cuentas, pagos, cuestionario, seguridad, rutinas con aprobación, biblioteca, registro, evaluaciones y panel del entrenador. <b>Lista cuando</b> una persona pueda pagar, recibir su rutina, entrenar una semana y el entrenador verlo todo, sin ayuda manual.</div>
+<div class="goal"><h3>Etapa 2: abrir Premium</h3>Evaluaciones de 14 días, comparativas, informe mensual, objetivos por etapas y propuestas de ajuste. <b>Lista cuando</b> un cliente Premium reciba su primer informe con datos reales.</div>
+<div class="goal"><h3>Etapa 3: herramientas extra</h3>Alternativas de ejercicios, calendario deportivo, eventos, informes descargables y hábitos.</div>
+<h3>Antes de abrir al público*</h3>
+<ul><li>Ningún caso rojo de prueba genera rutina.</li><li>Un cliente no puede ver datos de otro ni las notas del entrenador.</li><li>Un pago fallido o cancelado cambia el acceso correctamente.</li><li>Todo se usa bien en un celular.</li><li>El aviso de privacidad y el consentimiento están publicados.</li></ul>
+<p class="mute">Los documentos no fijan metas de negocio (clientes, ingresos, fecha de lanzamiento). Están en las preguntas.</p></section>
+
+<section id="riesgos"><h2>Huecos y riesgos</h2><ul>
+<li><b>Faltan especificaciones del motor.</b> El índice del documento lista 21 temas, pero progresión, calentamiento y cardio, selección de ejercicios, descansos y nutrición no están desarrollados.</li>
+<li><b>Capacidad de revisión.</b> Si el entrenador aprueba cada rutina y ajuste, el crecimiento depende de sus horas.</li>
+<li><b>Margen.</b> Con $219 al mes hay que cubrir comisiones de pago, IA, videos, hosting y tiempo de revisión.</li>
+<li><b>Vender lo que no existe.</b> Tus comentarios piden no anunciar funciones sin implementar. Premium no debería cobrarse antes de la etapa 2.</li>
+<li><b>Contradicciones:</b> planes Básico/Pro/Premium contra Free/Plus/Premium; el sitio muestra otros precios; el contacto va a WhatsApp aunque pediste atención dentro de la plataforma.</li>
+</ul></section>
+
+<section id="preguntas"><h2>Preguntas para entender mejor el producto</h2>
+<h3>Negocio</h3><ol>
+<li>¿Cómo se llama la plataforma? Las maquetas dicen FORMA y el sitio dice Gael Barraza.</li>
+<li>¿Quién revisa las rutinas: solo Gael o habrá más entrenadores?</li>
+<li>¿Cuántos clientes esperas en los primeros 3 y 12 meses, y cuántas horas a la semana hay para revisar?</li>
+<li>¿Hay fecha de lanzamiento y presupuesto mensual para servicios?</li>
+<li>¿Solo México y solo en español, o también inglés?</li></ol>
+<h3>Producto</h3><ol start="6">
+<li>¿Lanzamos solo con Free y Plus, o Premium tiene que estar desde el día uno?</li>
+<li>La revisión aparece como "durante la etapa inicial". ¿Más adelante habrá rutinas que se publiquen sin aprobación?</li>
+<li>¿La plataforma calculará calorías y macros, o la nutrición es solo educativa?</li>
+<li>¿Aceptan menores de edad o embarazadas?</li>
+<li>¿Qué pasa si sale rojo después de pagar: reembolso, pausa o espera?</li></ol>
+<h3>Operación</h3><ol start="11">
+<li>¿Los videos serán propios, generados con IA o con licencia?</li>
+<li>¿Qué profesional validará las reglas de seguridad y entrenamiento?</li>
+<li>¿Con qué prefieren cobrar y necesitan facturar?</li>
+<li>¿En cuánto tiempo debe recibir el cliente su primera rutina?</li></ol></section>
+</main>
+<script>
+// plan: F = Free, P = Plus, X = Premium, A = entrenador. etapa 1-3; "*" = etapa propuesta
+const AREAS=[
+["Página pública",[["Inicio con nueva frase, botón «Quiero mi rutina» visible y 3 puntos clave","FPX","1*"],["Muestra de una semana con imagen, músculo, series, repeticiones, carga y descanso, sin RIR","FPX","1*"],["«¿Este entrenamiento es para ti?» y «Más que un entrenamiento»","FPX","1*"],["Planes, cómo funciona (sin mencionar la IA), sobre nosotros y preguntas por categoría","FPX","1*"]]],
+["Cuentas y suscripción",[["Registro, inicio de sesión y recuperación de contraseña","FPXA","1"],["Perfil editable y preferencias de avisos","FPX","1*"],["Contratar, renovar, cambiar y cancelar; historial y comprobantes","PX","1"],["Permisos por plan revisados en el servidor; el historial se conserva","PXA","1"]]],
+["Cuestionario y seguridad",[["Cuestionario por secciones con preguntas condicionales y equipo con pesos","PX","1"],["Semáforo verde, naranja y rojo; el rojo detiene la generación","PXA","1"],["Entrenador autoriza, pide información, restringe o pausa","A","1"],["Reportar dolor o síntomas en cualquier momento","PX","1"]]],
+["Rutinas",[["Volumen por nivel y comparación de sistemas (Upper/Lower, PPL, Full Body y más)","A","1"],["Propuesta de IA, edición manual o por instrucciones y aprobación","A","1"],["Versiones con motivo, fecha y responsable","A","1"],["Fecha orientativa de revisión y sugerencias de actualización","A","1*"]]],
+["Entrenamiento y biblioteca",[["Rutina semanal, sesión de hoy, descansos y días sin entrenamiento","PX","1"],["Registrar peso y repeticiones por serie y confirmar la sesión","PX","1"],["Biblioteca con video, técnica, buscador y filtros (muestra en Free)","FPX","1"],["Aviso con consejo antes de cada entrenamiento","PX","1*"],["Pedir sustitución de un ejercicio, con aprobación","PX","1*"],["Explorador «Ver alternativas»","X","3"]]],
+["Progreso y evaluaciones",[["Constancia, cargas, repeticiones, peso y medidas","PX","1"],["Evaluación cada 28 días","P","1"],["Evaluación cada 14 días y comparación con las anteriores","X","2"],["Comparar periodos, tendencias, volumen y estancamientos","X","2"],["Informe mensual de evolución","X","2"],["Objetivos por etapas","X","2"],["Propuestas avanzadas de ajuste","X","2"],["Calendario deportivo y eventos","X","3"],["Informes descargables en PDF","X","3"],["Seguimiento voluntario de hábitos","PX","3"]]],
+["Contenido educativo",[["Suplementos, lesiones, descanso y nutrición, sin recomendar suplementos automáticamente","FPX","1*"]]],
+["Panel del entrenador",[["Totales, pendientes de revisión, alertas y solicitudes","A","1"],["Lista de clientes con filtros: nuevos, activos, pendientes, vencidos, suspendidos","A","1"],["Expediente completo, notas privadas y suspender o reactivar","A","1"],["Mensajes, soporte técnico e historial de cambios","PXA","1*"]]]];
+const state={plan:"",etapa:""};
+function chips(id,key,opts){const bar=document.getElementById(id);opts.forEach(([v,label])=>{const b=document.createElement("button");b.textContent=label;b.setAttribute("aria-pressed",state[key]===v);b.onclick=()=>{state[key]=v;bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()};bar.appendChild(b)})}
+function draw(){const names={F:"Free",P:"Plus",X:"Premium",A:"Entrenador"};let n=0;
+document.getElementById("list").innerHTML=AREAS.map(([a,items])=>{const r=items.filter(([,p,e])=>(!state.plan||p.includes(state.plan))&&(!state.etapa||e[0]===state.etapa));n+=r.length;
+return r.length?`<div class="area"><h3>${a}</h3><ul>${r.map(([t,p,e])=>`<li><span>${t}</span><span class="tags">${[...p].map(c=>names[c]).join(", ")}<br>Etapa ${e}</span></li>`).join("")}</ul></div>`:""}).join("");
+document.getElementById("count").textContent=n+(n===1?" funcionalidad":" funcionalidades")}
+chips("fPlan","plan",[["","Todos"],["F","Free"],["P","Plus"],["X","Premium"],["A","Entrenador"]]);
+chips("fEtapa","etapa",[["","Todas"],["1","1"],["2","2"],["3","3"]]);draw();
+
+// AVANCE: cambiar el estado de cada tarea aquí ("h" hecho, "c" en curso, "p" pendiente)
+const MOD=[
+["Decisiones","Etapa 0",0,0,[["Objetivo y funcionalidades documentados","h"],["Responder preguntas del producto","c"],["Precios, planes y nombre finales","p"],["Reglas de entrenamiento y seguridad","p"]]],
+["Base de datos","Etapa 1",1,0,[["Diseño de las tablas","h"],["Llaves de Supabase verificadas","h"],["Crear las 39 tablas","h"],["Probar reglas de acceso","h"]]],
+["Cuentas","Etapa 1",2,0,[["Registro e inicio de sesión (falta probarlo)","c"],["Recuperar contraseña (falta probarlo)","c"],["Perfil del cliente (nombre ya se guarda)","c"]]],
+["Pagos","Etapa 1",3,0,[["Elegir proveedor","p"],["Suscripción Plus","p"],["Cambios, cancelación e historial","p"]]],
+["Cuestionario","Etapa 1",3,1,[["Formulario por secciones (en otra rama)","c"],["Preguntas condicionales","p"],["Guardar respuestas","c"]]],
+["Seguridad","Etapa 1",2,1,[["Semáforo verde, naranja y rojo","c"],["Decisión del entrenador","c"],["Pruebas con clientes hipotéticos","p"]]],
+["Rutinas con IA","Etapa 1",1,1,[["Especificar el motor completo","p"],["Generar propuesta","c"],["Historial de versiones","c"]]],
+["Panel entrenador","Etapa 1",0,1,[["Lista y expediente de clientes","c"],["Editar y aprobar rutinas","c"],["Notas y mensajes","c"]]],
+["Entrenamiento","Etapa 1",0,2,[["Rutina y sesión de hoy","c"],["Registrar series y peso","c"],["Gráficas de progreso","c"]]],
+["Evaluaciones","Etapa 1",1,2,[["Cuestionario cada 28 días","c"],["Resumen para el entrenador","c"],["Ajuste de rutina","c"]]],
+["Premium","Etapa 2",2,2,[["Evaluación cada 14 días","p"],["Comparativas e informe mensual","c"],["Objetivos por etapas","c"],["Propuestas avanzadas","p"]]],
+["Extras","Etapa 3",3,2,[["Alternativas de ejercicios","c"],["Calendario y eventos","c"],["PDF y hábitos (solo imprimir informe)","c"]]],
+["Página pública","En paralelo",0,3,[["Sitio base en español e inglés","h"],["Cambios de tus comentarios","p"],["Planes y precios correctos","p"],["Fotos y certificaciones","p"]]],
+["Biblioteca","En paralelo",1,3,[["Lista de ejercicios","c"],["Videos revisados","p"],["Buscador y filtros","p"]]],
+["Contenido","En paralelo",2,3,[["35 fichas de suplementos","p"],["50 fichas de lesiones","p"],["Consejos y avisos","p"]]],
+["Legal","En paralelo",3,3,[["Aviso de privacidad","p"],["Consentimiento de datos de salud (falta el texto legal)","c"],["Términos y cancelación","p"]]]];
+const NS="http://www.w3.org/2000/svg",map=document.getElementById("map"),X=c=>10+c*220,Y=r=>10+r*104+(r===3?24:0);
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text)e.textContent=text;parent.appendChild(e);return e}
+function arrow(d,x,y,h){el("path",{class:"e",d},map);el("path",{class:"a",d:`M${x} ${y}${h}`},map)}
+for(let i=0;i<11;i++){const [, ,c,r]=MOD[i],[, ,c2,r2]=MOD[i+1],x=X(c),y=Y(r);
+if(r===r2){const right=c2>c,x1=right?x+180:x,x2=right?X(c2):X(c2)+180;arrow(`M${x1} ${y+36}H${x2+(right?-6:6)}`,x2,y+36,right?"l-7 -4v8z":"l7 -4v8z")}
+else arrow(`M${x+90} ${y+72}V${Y(r2)-6}`,x+90,Y(r2),"l-4 -7h8z")}
+el("text",{class:"s",x:10,y:Y(3)-10},map,"En paralelo, sin esperar a lo anterior");
+let selected=1;
+MOD.forEach(([name,stage,c,r,tasks],i)=>{const done=tasks.filter(t=>t[1]==="h").length,state=done===tasks.length?"h":done||tasks.some(t=>t[1]==="c")?"c":"p";
+const g=el("g",{class:state,tabindex:0,role:"button","aria-label":`${name}: ${done} de ${tasks.length} tareas hechas`},map),x=X(c),y=Y(r);
+el("rect",{class:"n",x,y,width:180,height:72,rx:8},g);el("text",{x:x+12,y:y+22},g,name);el("text",{class:"s",x:x+12,y:y+40},g,`${stage} · ${done} de ${tasks.length}`);
+el("rect",{class:"track",x:x+12,y:y+52,width:156,height:6,rx:3},g);if(done)el("rect",{class:"fill",x:x+12,y:y+52,width:156*done/tasks.length,height:6,rx:3},g);
+g.onclick=()=>show(i);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(i)}}});
+function show(i){const [name,stage,,,tasks]=MOD[i],label={h:"Hecho",c:"En curso",p:"Pendiente"};
+map.querySelectorAll("g").forEach((g,j)=>g.setAttribute("aria-pressed",i===j));
+document.getElementById("detail").innerHTML=`<h3>${name} · ${stage}</h3><ul>${tasks.map(([t,s])=>`<li><span>${t}</span><span class="st ${s}">${label[s]}</span></li>`).join("")}</ul>`}
+const all=MOD.flatMap(m=>m[4]);document.getElementById("total").textContent=`${all.filter(t=>t[1]==="h").length} de ${all.length} tareas hechas`;
+show(selected);
+</script></body></html>

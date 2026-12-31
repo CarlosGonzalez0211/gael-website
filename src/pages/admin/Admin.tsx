@@ -1,3 +1,4 @@
+import { TrainerExtras } from '../Premium'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../../state/store'
@@ -85,6 +86,7 @@ export function ClientFile() {
       {c.redDecision === 'info' && c.infoRequest && <Alert tone="amber" title="Información solicitada al cliente">{c.infoRequest}</Alert>}
       {sug.map(x => <Alert key={x.id} tone="blue" title="Sugerencia de la IA"><div className="stack-s"><span>{x.reason}</span><div className="row"><button className="btn sm primary" onClick={() => s.requestNewRoutine(c.id, x.id)}>Solicitar nueva rutina</button><button className="btn sm" onClick={() => s.dismissSuggestion(c.id, x.id)}>Descartar</button></div></div></Alert>)}
       {c.draft && <Alert tone="amber" title="Hay una rutina pendiente de aprobación"><Link className="btn sm primary" to={`/admin/rutinas/${c.id}`}>Revisar rutina</Link></Alert>}
+      <TrainerExtras c={c} />
       <Tabs tabs={TABS.map(([id, label]) => ({ id, label }))} value={tab} onChange={setTab} />
 
       {tab === 'info' && (

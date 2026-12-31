@@ -100,7 +100,7 @@ export function SessionRunner() {
   const [openId, setOpenId] = useState<string | null>(null)
   const existing = useMemo(() => me.logs.find(l => !l.completed && l.sessionName === s?.name), [me.logs, s])
   const [sets, setSets] = useState<SessionLog['sets']>(existing?.sets ?? {})
-  const [id] = useState(existing?.id ?? `l_${Date.now()}`)
+  const [id] = useState(() => existing?.id ?? crypto.randomUUID())
   if (!s || !me.routine) return <Empty title="Sesión no encontrada"><Link to="/app/entrenamiento">Volver a mi entrenamiento</Link></Empty>
   const prev = (exId: string) => me.logs.find(l => l.completed && l.sets[exId])?.sets[exId]
   const setVal = (exId: string, i: number, k: 'weight' | 'reps', v: string) => setSets(p => { const arr = [...(p[exId] ?? [])]; arr[i] = { ...arr[i], [k]: v === '' ? undefined : Number(v) }; return { ...p, [exId]: arr } })
@@ -310,31 +310,30 @@ export function TipsLibrary() {
 
 /* ───────────── Suscripción ───────────── */
 export function Subscription() {
-  const { me, changePlanSelf, cancelSub, renewSub } = useMe()
+  const { me } = useMe()
   const days = daysUntil(me.renewalAt)
   return (
     <div className="stack">
       <PageHead title="Mi suscripción" actions={<StatusBadge s={me.status} />} />
-      {me.status === 'vencido' && <Alert tone="amber" title="Tu suscripción venció"><button className="btn sm primary" onClick={() => renewSub(me.id)}>Renovar ahora (simulado)</button></Alert>}
+      {me.status === 'vencido' && <Alert tone="amber" title="Tu suscripción venció">Escribe a tu entrenador para renovarla.</Alert>}
+      <Alert tone="blue">El cobro en línea todavía no está activo. Tu entrenador activa o cambia tu plan.</Alert>
       <div className="grid g3"><Kpi value={planName(me.plan)} label="Plan actual" /><Kpi value={me.plan === 'free' ? '$0' : fmtMoney(me.plan === 'plus' ? 219 : 259)} label="Precio mensual" /><Kpi value={me.renewalAt ? `${fmtDate(me.renewalAt, false)}${days !== undefined ? ` (${days} d)` : ''}` : '—'} label="Próxima renovación" /></div>
       <div className="grid g3">{PLANS.map(p => (
         <div key={p.id} className={`card plan ${me.plan === p.id ? 'hl' : ''}`}>
           <div className="row between"><h3>{p.name}</h3>{me.plan === p.id && <span className="badge blue">Plan actual</span>}</div>
           <div><span className="price">{p.price ? fmtMoney(p.price) : '$0'}</span> <span className="muted small">{p.period}</span></div>
           <ul>{p.features.slice(0, 5).map(f => <li key={f}>{f}</li>)}</ul>
-          {me.plan !== p.id && <button className="btn primary" style={{ marginTop: 'auto' }} onClick={() => changePlanSelf(me.id, p.id as Plan)}>{p.id === 'free' ? 'Cambiar a gratuito' : `Cambiar a ${p.name}`}</button>}
         </div>))}</div>
       <div className="card stack-s"><h3>Historial de pagos</h3>
         {me.payments.length ? <div className="table-wrap"><table><thead><tr><th>Fecha</th><th>Concepto</th><th className="num">Monto</th><th>Estado</th></tr></thead><tbody>{me.payments.map(p => <tr key={p.id}><td>{fmtDate(p.date)}</td><td>{p.concept}</td><td className="num">{fmtMoney(p.amount)}</td><td><StatusBadge s={p.status} /></td></tr>)}</tbody></table></div> : <p className="muted small">Sin pagos registrados.</p>}
         <p className="tiny muted">Método de pago y comprobantes se conectarán con la pasarela de pagos.</p></div>
-      {me.plan !== 'free' && <div><Confirm danger label="Cancelar suscripción" onConfirm={() => cancelSub(me.id)} /></div>}
     </div>
   )
 }
 
 /* ───────────── Perfil ───────────── */
 export function Profile() {
-  const { me, updateAnswers, patch } = useMe()
+  const { me, updateAnswers, saveName } = useMe()
   const a = me.answers ?? {}
   const [f, setF] = useState({ nombre: me.name, edad: a.edad ?? '', pesoKg: a.pesoKg ?? '', estaturaCm: a.estaturaCm ?? '', objetivo: a.objetivo ?? '', dias: a.dias ?? '', duracion: a.duracion ?? '', evita: a.evita ?? '' })
   const [saved, setSaved] = useState(false)
@@ -342,7 +341,7 @@ export function Profile() {
   return (
     <div className="stack">
       <PageHead title="Mi perfil y configuración" />
-      <form className="card stack" onSubmit={e => { e.preventDefault(); patch(me.id, c => ({ ...c, name: f.nombre })); updateAnswers(me.id, { nombre: f.nombre, edad: Number(f.edad) || undefined, pesoKg: Number(f.pesoKg) || undefined, estaturaCm: Number(f.estaturaCm) || undefined, objetivo: f.objetivo || undefined, dias: String(f.dias), duracion: f.duracion, evita: f.evita }); setSaved(true) }}>
+      <form className="card stack" onSubmit={e => { e.preventDefault(); if (f.nombre.trim()) void saveName(f.nombre.trim()); updateAnswers(me.id, { nombre: f.nombre, edad: Number(f.edad) || undefined, pesoKg: Number(f.pesoKg) || undefined, estaturaCm: Number(f.estaturaCm) || undefined, objetivo: f.objetivo || undefined, dias: String(f.dias), duracion: f.duracion, evita: f.evita }); setSaved(true) }}>
         <h3>Datos personales y objetivos</h3>
         <div className="grid g2">
           <label className="field">Nombre<input type="text" value={f.nombre} onChange={e => setF({ ...f, nombre: e.target.value })} /></label>
@@ -360,7 +359,7 @@ export function Profile() {
       <div className="card stack-s"><h3>Cuestionario y salud</h3><div className="row"><SemaforoBadge s={me.safety?.semaforo} /><Link className="btn sm" to="/app/cuestionario">Actualizar cuestionario</Link></div><p className="tiny muted">Si cambió tu estado de salud, vuelve a responder el cuestionario para revisar tu programa.</p></div>
       <div className="card stack-s"><h3>Notificaciones</h3>
         {([['correo', 'Recibir avisos por correo'], ['recordatorios', 'Recordatorios de entrenamiento y evaluaciones']] as const).map(([k, l]) => <label key={k} className="row"><input type="checkbox" checked={notif[k]} onChange={e => setNotif({ ...notif, [k]: e.target.checked })} />{l}</label>)}</div>
-      <div className="card stack-s"><h3>Cuenta</h3><div className="row"><button className="btn" disabled>Cambiar contraseña</button><Link className="btn" to="/privacidad">Aviso de privacidad</Link><Link className="btn" to="/terminos">Términos</Link></div><p className="tiny muted">El cambio de contraseña se activará con la autenticación del backend.</p></div>
+      <div className="card stack-s"><h3>Cuenta</h3><div className="row"><Link className="btn" to="/nueva-contrasena">Cambiar contraseña</Link><Link className="btn" to="/privacidad">Aviso de privacidad</Link><Link className="btn" to="/terminos">Términos</Link></div></div>
     </div>
   )
 }

@@ -1,179 +1,193 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Answers, Client, Evaluation, Measure, Plan, Routine, SessionLog, Session, ClientStatus } from '../types'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Answers, CalendarEvent, Client, Evaluation, Measure, Plan, Routine, SessionLog, Session, ClientStatus } from '../types'
 import { evaluateSafety } from '../engine/safety'
-import { generateRoutine, parseInstruction, type BuildOpts } from '../engine/generator'
-import { buildSeed } from '../data/seed'
+import { generateRoutine, getExercise, parseInstruction, type BuildOpts } from '../engine/generator'
+import { supabase } from '../lib/supabase'
+import { useAuth } from './auth'
+import { audit, loadClients, notice, ok, requestSwap, saveDraft as persistDraft, saveLog } from './db'
 
 /**
- * Estado global del prototipo. Todo vive en memoria + localStorage.
- * ⚠️ La base de datos y el backend se conectarán después: cada acción de este
- * archivo es el punto donde se sustituirá por una llamada a la API.
+ * Estado global. Todo se lee y se guarda en Supabase (state/db.ts); las reglas de acceso viven en la base.
+ * El semáforo y el primer borrador se calculan en el servidor (server/submit-questionnaire.ts).
  */
+type Auth = ReturnType<typeof useAuth>
 
-interface Persisted { session: Session; clients: Client[] }
-const KEY = 'gael-state-v2'
-const uid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 9)}`
-const nowIso = () => new Date().toISOString()
+function useActions(auth: Auth, clients: Client[], setClients: React.Dispatch<React.SetStateAction<Client[]>>, reload: () => Promise<void>) {
+  const timer = useRef<Record<string, number>>({})
+  const db = () => supabase!
+  const get = (id: string) => clients.find(c => c.id === id)
+  /** Cambio inmediato en pantalla, antes de que responda la base. */
+  const patch = (id: string, fn: (c: Client) => Client) => setClients(cs => cs.map(c => (c.id === id ? fn(c) : c)))
+  /** Guarda, avisa si falla y vuelve a leer. */
+  const run = (work: () => Promise<unknown>) => void (async () => {
+    try { await work() } catch (e: any) { window.alert(`No se pudo guardar: ${e.message}`) }
+    await reload()
+  })()
+  const cancelTimer = (id: string) => { window.clearTimeout(timer.current[id]); delete timer.current[id] }
+  const draftFor = (id: string, r: Routine, message?: string) => run(async () => { await persistDraft(id, r); if (message) await audit(id, message) })
 
-function load(): Persisted {
-  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw) } catch { /* ignore */ }
-  return { session: null, clients: buildSeed() }
+  return {
+    patch,
+    submitQuestionnaire: (id: string, a: Answers) => {
+      patch(id, c => ({ ...c, answers: a, safety: evaluateSafety(a) }))
+      run(async () => {
+        const token = (await db().auth.getSession()).data.session?.access_token
+        const res = await fetch('/api/submit-questionnaire', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ answers: a }) }).catch(() => null)
+        if (!res?.ok) {
+          try { localStorage.setItem(`gael-q-${id}`, JSON.stringify(a)) } catch { /* ignore */ }
+          throw new Error((await res?.json().catch(() => null))?.error ?? 'sin conexión con el servidor. Tus respuestas quedaron en el cuestionario; vuelve a enviarlo.')
+        }
+      })
+    },
+    updateAnswers: (id: string, a: Answers) => {
+      const answers = { ...(get(id)?.answers ?? {}), ...a }
+      patch(id, c => ({ ...c, answers }))
+      run(() => ok(db().from('questionnaire_submissions').insert({ client_id: id, form_version: 'perfil', answers })))
+    },
+    saveDraft: (id: string, r: Routine) => {
+      patch(id, c => ({ ...c, draft: r }))
+      cancelTimer(id)
+      timer.current[id] = window.setTimeout(() => draftFor(id, r), 700)
+    },
+    approve: (id: string, r: Routine) => {
+      cancelTimer(id)
+      run(async () => {
+        await persistDraft(id, r)
+        await ok(db().rpc('approve_draft', { client: id }))
+        await notice(id, `Tu entrenador aprobó tu rutina "${r.name}". Ya puedes empezar.`)
+        await audit(id, `Rutina "${r.name}" aprobada y asignada`)
+      })
+    },
+    regenerate: (id: string, opts: BuildOpts & { instruction?: string }) => {
+      const c = get(id)
+      if (!c?.answers || !c.safety) return
+      cancelTimer(id)
+      const extra = opts.instruction ? parseInstruction(opts.instruction) : {}
+      const r = generateRoutine(c.answers, c.safety, { ...opts, ...extra, avoid: [...(opts.avoid ?? []), ...((extra as any).avoid ?? [])], setsDelta: (opts.setsDelta ?? 0) + ((extra as any).setsDelta ?? 0) })
+      draftFor(id, r, `Nueva propuesta generada${opts.instruction ? `: "${opts.instruction}"` : ''}`)
+    },
+    requestNewRoutine: (id: string, suggestionId?: string) => {
+      const c = get(id)
+      if (!c?.answers || !c.safety) return
+      const answers = c.answers, safety = c.safety
+      run(async () => {
+        await persistDraft(id, generateRoutine(answers, safety))
+        if (suggestionId) await ok(db().from('change_proposals').update({ status: 'approved', decided_by: auth.userId, decided_at: new Date().toISOString() }).eq('id', suggestionId))
+        await audit(id, 'Nueva rutina solicitada por el entrenador')
+      })
+    },
+    dismissSuggestion: (_id: string, sid: string) => run(() => ok(db().from('change_proposals').update({ status: 'rejected', decided_by: auth.userId, decided_at: new Date().toISOString() }).eq('id', sid))),
+    decideRed: (id: string, d: 'autorizado' | 'info' | 'restringido' | 'pausado', text?: string) => {
+      const c = get(id)
+      run(async () => {
+        const [latest] = await ok<any[]>(db().from('safety_assessments').select('id').eq('client_id', id).order('created_at', { ascending: false }).limit(1))
+        await ok(db().from('safety_assessments').update({ decision: d, decision_notes: text ?? null, decided_by: auth.userId }).eq('id', latest.id))
+        if ((d === 'autorizado' || d === 'restringido') && c?.answers && c.safety) await persistDraft(id, generateRoutine(c.answers, { ...c.safety, semaforo: 'naranja' }))
+        if (d === 'pausado') await ok(db().rpc('admin_set_account_status', { client: id, new_status: 'suspendido' }))
+        await notice(id, d === 'info' ? `Tu entrenador necesita más información: ${text ?? ''}` : d === 'pausado' ? 'Por ahora no es apropiado iniciar un programa de entrenamiento. Tu entrenador te contactará.' : d === 'autorizado' ? 'Tu entrenador autorizó continuar. Estamos preparando tu programa.' : 'Tu entrenador preparará un programa restringido para ti.')
+        await audit(id, `Decisión sobre semáforo rojo: ${d}`)
+      })
+    },
+    addNote: (id: string, text: string) => run(async () => { await ok(db().from('trainer_notes').insert({ client_id: id, body: text })); await audit(id, 'Nota privada agregada') }),
+    notify: (id: string, text: string, from: 'entrenador' | 'sistema' = 'entrenador') => run(async () => { await notice(id, text, from); await audit(id, `Aviso enviado: ${text}`) }),
+    markRead: (id: string) => run(() => ok(db().from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', id).is('read_at', null))),
+    setPlan: (id: string, plan: Plan) => run(async () => { await ok(db().rpc('admin_set_plan', { client: id, plan })); await audit(id, `Plan cambiado a ${plan}`); await reloadAccounts() }),
+    setStatus: (id: string, s: ClientStatus) => run(async () => { await ok(db().rpc('admin_set_account_status', { client: id, new_status: s === 'suspendido' ? 'suspendido' : 'activo' })); await audit(id, `Estado cambiado a ${s}`); await reloadAccounts() }),
+    setReviewDate: (id: string, iso: string) => {
+      const r = get(id)?.routine
+      if (r) run(async () => { await ok(db().from('routine_versions').update({ review_date: iso.slice(0, 10) }).eq('id', r.id)); await audit(id, 'Fecha de revisión actualizada') })
+    },
+    logSession: (id: string, l: SessionLog) => {
+      patch(id, c => ({ ...c, logs: [l, ...c.logs.filter(x => x.id !== l.id)] }))
+      run(() => saveLog(id, l, get(id)?.routine))
+    },
+    addMeasure: (id: string, { date, weightKg, ...extra }: Measure) => run(() => ok(db().from('body_measurements').insert({ client_id: id, measured_on: date.slice(0, 10), weight_kg: weightKg, extra }))),
+    submitEvaluation: (id: string, e: Omit<Evaluation, 'id' | 'date'>) => run(() => ok(db().from('evaluations').insert({ client_id: id, plan_code: get(id)!.plan, due_on: new Date().toISOString().slice(0, 10), answers: e, submitted_at: new Date().toISOString() }))),
+    newTicket: (id: string, subject: string, text: string) => run(async () => {
+      const t = await ok<any>(db().from('tickets').insert({ client_id: id, subject }).select('id').single())
+      await ok(db().from('messages').insert({ client_id: id, sender_id: auth.userId, ticket_id: t.id, topic: 'technical_support', body: text }))
+    }),
+    replyTicket: (id: string, ticketId: string, _from: 'cliente' | 'entrenador', text: string) => run(() => ok(db().from('messages').insert({ client_id: id, sender_id: auth.userId, ticket_id: ticketId, topic: 'technical_support', body: text }))),
+    closeTicket: (_id: string, ticketId: string) => run(() => ok(db().from('tickets').update({ status: 'cerrado' }).eq('id', ticketId))),
+
+    // Premium y extras
+    addStage: (id: string, s: { mainGoal: string; stageGoal: string; nextReview: string }) => run(() => ok(db().from('goal_stages').insert({ client_id: id, main_goal: s.mainGoal, stage_goal: s.stageGoal, starts_on: new Date().toISOString().slice(0, 10), next_review_on: s.nextReview || null }))),
+    endStage: (stageId: string) => run(() => ok(db().from('goal_stages').update({ ended_on: new Date().toISOString().slice(0, 10) }).eq('id', stageId))),
+    addEvent: (id: string, e: Omit<CalendarEvent, 'id'>) => run(() => ok(db().from('calendar_events').insert({ client_id: id, activity: e.activity, starts_at: e.startsAt, duration_min: e.durationMin ?? null, priority: e.priority, repeats_weekly: e.weekly }))),
+    removeEvent: (eventId: string) => run(() => ok(db().from('calendar_events').delete().eq('id', eventId))),
+    publishReport: (id: string, month: string, data: object, comment: string) => run(async () => {
+      await ok(db().from('monthly_reports').upsert({ client_id: id, month, data, trainer_comment: comment, published: true }, { onConflict: 'client_id,month' }))
+      await notice(id, 'Tu informe mensual ya está disponible.')
+    }),
+    askSwap: (id: string, fromSlug: string, toSlug: string) => {
+      const r = get(id)?.routine
+      if (r) run(() => requestSwap(id, r.id, fromSlug, toSlug))
+    },
+    /** Aprobar un cambio deja un borrador: el entrenador lo revisa y lo aprueba como cualquier rutina. */
+    decideSwap: (id: string, swapId: string, approve: boolean) => {
+      const c = get(id)
+      const swap = c?.swaps?.find(s => s.id === swapId)
+      run(async () => {
+        if (approve && swap && c?.routine) {
+          const base = c.draft ?? c.routine
+          await persistDraft(id, { ...base, sessions: base.sessions.map(s => ({ ...s, exercises: s.exercises.map(e => (e.exerciseId === swap.from ? { ...e, exerciseId: swap.to } : e)) })) })
+        }
+        await ok(db().from('substitution_requests').update({ status: approve ? 'approved' : 'rejected' }).eq('id', swapId))
+        if (swap) await notice(id, approve ? `Aceptamos tu cambio a ${getExercise(swap.to)?.name}. Lo verás cuando se apruebe la nueva versión.` : 'Revisamos tu solicitud de cambio y por ahora mantenemos el ejercicio.')
+      })
+    },
+  }
+  async function reloadAccounts() { await auth.reload() }
 }
 
-interface Ctx {
+type Ctx = ReturnType<typeof useActions> & {
   session: Session
   clients: Client[]
   me?: Client
   getClient: (id: string) => Client | undefined
-  login: (role: 'cliente' | 'admin', clientId?: string) => void
-  loginWithEmail: (email: string) => boolean
-  logout: () => void
-  register: (name: string, email: string, plan: Plan) => string
-  resetDemo: () => void
-  patch: (id: string, fn: (c: Client) => Client) => void
-  submitQuestionnaire: (id: string, a: Answers) => void
-  updateAnswers: (id: string, a: Answers) => void
-  approve: (id: string, r: Routine) => void
-  saveDraft: (id: string, r: Routine) => void
-  regenerate: (id: string, opts: BuildOpts & { instruction?: string }) => void
-  requestNewRoutine: (id: string, suggestionId?: string) => void
-  decideRed: (id: string, d: 'autorizado' | 'info' | 'restringido' | 'pausado', text?: string) => void
-  addNote: (id: string, text: string) => void
-  notify: (id: string, text: string, from?: 'entrenador' | 'sistema') => void
-  setPlan: (id: string, plan: Plan) => void
-  setStatus: (id: string, s: ClientStatus) => void
-  setReviewDate: (id: string, iso: string) => void
-  logSession: (id: string, l: SessionLog) => void
-  addMeasure: (id: string, m: Measure) => void
-  submitEvaluation: (id: string, e: Omit<Evaluation, 'id' | 'date'>) => void
-  newTicket: (id: string, subject: string, text: string) => void
-  replyTicket: (id: string, ticketId: string, from: 'cliente' | 'entrenador', text: string) => void
-  closeTicket: (id: string, ticketId: string) => void
-  markRead: (id: string) => void
-  dismissSuggestion: (id: string, sid: string) => void
-  changePlanSelf: (id: string, plan: Plan) => void
-  cancelSub: (id: string) => void
-  renewSub: (id: string) => void
+  ready: boolean
+  authError: string
+  healthConsent: boolean
+  logout: Auth['signOut']
+  signIn: Auth['signIn']
+  signUp: Auth['signUp']
+  requestReset: Auth['requestReset']
+  updatePassword: Auth['updatePassword']
+  acceptHealthConsent: Auth['acceptHealthConsent']
+  saveName: Auth['saveName']
 }
 
 const StoreCtx = createContext<Ctx>(null as any)
 export const useStore = () => useContext(StoreCtx)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [st, setSt] = useState<Persisted>(load)
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(st)) } catch { /* ignore */ } }, [st])
+  const auth = useAuth()
+  const [clients, setClients] = useState<Client[]>([])
+  const [loadedFor, setLoadedFor] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const admin = auth.role === 'admin'
 
-  const patch = useCallback((id: string, fn: (c: Client) => Client) =>
-    setSt(s => ({ ...s, clients: s.clients.map(c => (c.id === id ? fn(c) : c)) })), [])
+  const reload = useCallback(async () => {
+    if (!auth.userId || !auth.role) { setClients([]); return }
+    try { setClients(await loadClients(auth.accounts, admin)); setLoadError('') }
+    catch (e: any) { setLoadError(`No pudimos cargar los datos: ${e.message}`) }
+    setLoadedFor(auth.userId)
+  }, [auth.userId, auth.role, auth.accounts, admin])
+  useEffect(() => { void reload() }, [reload])
 
-  const log = (c: Client, text: string): Client => ({ ...c, activity: [{ date: nowIso(), text }, ...c.activity] })
+  const actions = useActions(auth, clients, setClients, reload)
 
-  const value = useMemo<Ctx>(() => {
-    const getClient = (id: string) => st.clients.find(c => c.id === id)
-    const me = st.session?.role === 'cliente' ? getClient(st.session.clientId) : undefined
+  const session: Session = !auth.userId || !auth.role ? null : admin ? { role: 'admin' } : { role: 'cliente', clientId: auth.userId }
+  const ready = auth.ready && (!auth.userId || loadedFor === auth.userId)
+  const value: Ctx = useMemo(() => {
+    const getClient = (id: string) => clients.find(c => c.id === id)
     return {
-      session: st.session, clients: st.clients, me, getClient, patch,
-      login: (role, clientId) => setSt(s => ({ ...s, session: role === 'admin' ? { role: 'admin' } : { role: 'cliente', clientId: clientId! } })),
-      loginWithEmail: email => {
-        const c = st.clients.find(x => x.email.toLowerCase() === email.toLowerCase())
-        if (!c) return false
-        setSt(s => ({ ...s, session: { role: 'cliente', clientId: c.id } })); return true
-      },
-      logout: () => setSt(s => ({ ...s, session: null })),
-      resetDemo: () => { const seed = { session: null, clients: buildSeed() }; setSt(seed) },
-      register: (name, email, plan) => {
-        const id = uid('c')
-        const c: Client = {
-          id, name, email, plan, status: 'nuevo', registeredAt: nowIso(), history: [], notes: [], logs: [], measures: [], evaluations: [],
-          notices: [{ id: uid('n'), date: nowIso(), text: plan === 'free' ? '¡Bienvenido! Explora la rutina de muestra y los contenidos gratuitos.' : '¡Bienvenido! Completa tu cuestionario para que preparemos tu programa.', read: false, from: 'sistema' }],
-          payments: plan === 'free' ? [] : [{ id: uid('p'), date: nowIso(), amount: plan === 'plus' ? 219 : 259, concept: `Suscripción ${plan === 'plus' ? 'Plus' : 'Premium'}`, status: 'pagado' }],
-          tickets: [], suggestions: [], activity: [{ date: nowIso(), text: 'Cuenta creada' }],
-          renewalAt: plan === 'free' ? undefined : new Date(Date.now() + 30 * 86400000).toISOString(),
-        }
-        setSt(s => ({ session: { role: 'cliente', clientId: id }, clients: [c, ...s.clients] }))
-        return id
-      },
-      submitQuestionnaire: (id, a) => patch(id, c => {
-        const safety = evaluateSafety(a)
-        let next: Client = { ...c, answers: a, safety, status: c.status === 'nuevo' ? 'activo' : c.status }
-        next = log(next, `Cuestionario enviado · semáforo ${safety.semaforo}`)
-        if (safety.semaforo === 'rojo') {
-          next.redDecision = 'pendiente'
-          next.draft = undefined
-        } else {
-          next.redDecision = undefined
-          next.draft = generateRoutine(a, safety, { version: (c.history.length || 0) + (c.routine ? 2 : 1) })
-          next = log(next, 'Borrador de rutina generado por la IA (pendiente de aprobación)')
-        }
-        return next
-      }),
-      updateAnswers: (id, a) => patch(id, c => log({ ...c, answers: { ...(c.answers ?? {}), ...a } }, 'Perfil actualizado por el cliente')),
-      approve: (id, r) => patch(id, c => {
-        const archived = c.routine ? [{ ...c.routine, status: 'archivada' as const }, ...c.history] : c.history
-        const approved: Routine = { ...r, status: 'aprobada', approvedAt: nowIso() }
-        let next: Client = { ...c, routine: approved, draft: undefined, history: archived, redDecision: c.redDecision === 'pendiente' ? 'autorizado' : c.redDecision }
-        next.notices = [{ id: uid('n'), date: nowIso(), text: `Tu entrenador aprobó tu rutina "${approved.name}". Ya puedes empezar.`, read: false, from: 'entrenador' }, ...c.notices]
-        return log(next, `Rutina v${approved.version} aprobada y asignada`)
-      }),
-      saveDraft: (id, r) => patch(id, c => ({ ...c, draft: r })),
-      regenerate: (id, opts) => patch(id, c => {
-        if (!c.answers || !c.safety) return c
-        const extra = opts.instruction ? parseInstruction(opts.instruction) : {}
-        const base = c.draft ?? c.routine
-        const r = generateRoutine(c.answers, c.safety, {
-          ...opts, ...extra, avoid: [...(opts.avoid ?? []), ...((extra as any).avoid ?? [])],
-          setsDelta: (opts.setsDelta ?? 0) + ((extra as any).setsDelta ?? 0), version: base ? base.version + (c.draft ? 0 : 1) : 1,
-        })
-        return log({ ...c, draft: r }, `Nueva propuesta generada${opts.instruction ? `: "${opts.instruction}"` : ''}`)
-      }),
-      requestNewRoutine: (id, sid) => patch(id, c => {
-        if (!c.answers || !c.safety) return c
-        const r = generateRoutine(c.answers, c.safety, { version: (c.routine?.version ?? 0) + 1 })
-        return log({ ...c, draft: r, suggestions: c.suggestions.map(s => (s.id === sid ? { ...s, dismissed: true } : s)) }, 'Nueva rutina solicitada por el entrenador')
-      }),
-      decideRed: (id, d, text) => patch(id, c => {
-        let next: Client = { ...c, redDecision: d, infoRequest: d === 'info' ? text : c.infoRequest }
-        if (d === 'autorizado' || d === 'restringido') {
-          if (c.answers && c.safety) next.draft = generateRoutine(c.answers, { ...c.safety, semaforo: 'naranja' }, { version: 1 })
-        }
-        if (d === 'pausado') next.status = 'suspendido'
-        const msg = d === 'info' ? `Tu entrenador necesita más información: ${text ?? ''}` : d === 'pausado' ? 'Por ahora no es apropiado iniciar un programa de entrenamiento. Tu entrenador te contactará.' : d === 'autorizado' ? 'Tu entrenador autorizó continuar. Estamos preparando tu programa.' : 'Tu entrenador preparará un programa restringido para ti.'
-        next.notices = [{ id: uid('n'), date: nowIso(), text: msg, read: false, from: 'entrenador' }, ...c.notices]
-        return log(next, `Decisión sobre semáforo rojo: ${d}`)
-      }),
-      addNote: (id, text) => patch(id, c => log({ ...c, notes: [{ id: uid('nt'), date: nowIso(), text }, ...c.notes] }, 'Nota privada agregada')),
-      notify: (id, text, from = 'entrenador') => patch(id, c => log({ ...c, notices: [{ id: uid('n'), date: nowIso(), text, read: false, from }, ...c.notices] }, `Aviso enviado: ${text}`)),
-      setPlan: (id, plan) => patch(id, c => log({ ...c, plan }, `Plan cambiado a ${plan}`)),
-      setStatus: (id, s) => patch(id, c => log({ ...c, status: s }, `Estado cambiado a ${s}`)),
-      setReviewDate: (id, iso) => patch(id, c => (c.routine ? log({ ...c, routine: { ...c.routine, reviewDate: iso } }, 'Fecha de revisión actualizada') : c)),
-      logSession: (id, l) => patch(id, c => log({ ...c, logs: [l, ...c.logs.filter(x => x.id !== l.id)] }, l.completed ? `Sesión completada: ${l.sessionName}` : `Sesión en curso: ${l.sessionName}`)),
-      addMeasure: (id, m) => patch(id, c => ({ ...c, measures: [...c.measures, m].sort((a, b) => a.date.localeCompare(b.date)) })),
-      submitEvaluation: (id, e) => patch(id, c => {
-        const ev: Evaluation = { ...e, id: uid('e'), date: nowIso() }
-        const sug = [...c.suggestions]
-        if (e.pain) sug.unshift({ id: uid('s'), date: nowIso(), dismissed: false, reason: `Reporta molestias o dolor (${e.painDetail || 'sin detalle'}). Conviene revisar ejercicios y posible semáforo.` })
-        if (e.completedSessions !== 'todas' && !e.improved) sug.unshift({ id: uid('s'), date: nowIso(), dismissed: false, reason: 'Baja adherencia y sin mejoras percibidas: considerar adelantar la revisión y ajustar volumen.' })
-        if (e.availabilityChanged || e.goalChange) sug.unshift({ id: uid('s'), date: nowIso(), dismissed: false, reason: 'Cambió su disponibilidad u objetivo: se recomienda generar una nueva rutina.' })
-        if (e.difficulties) sug.unshift({ id: uid('s'), date: nowIso(), dismissed: false, reason: `Dificultades reportadas: "${e.difficulties}". Evaluar sustituciones.` })
-        return log({ ...c, evaluations: [ev, ...c.evaluations], suggestions: sug }, 'Evaluación periódica enviada')
-      }),
-      newTicket: (id, subject, text) => patch(id, c => log({ ...c, tickets: [{ id: uid('t'), subject, status: 'abierto', date: nowIso(), messages: [{ from: 'cliente', date: nowIso(), text }] }, ...c.tickets] }, `Solicitud de soporte: ${subject}`)),
-      replyTicket: (id, tid, from, text) => patch(id, c => ({ ...c, tickets: c.tickets.map(t => (t.id === tid ? { ...t, status: 'abierto', messages: [...t.messages, { from, date: nowIso(), text }] } : t)) })),
-      closeTicket: (id, tid) => patch(id, c => ({ ...c, tickets: c.tickets.map(t => (t.id === tid ? { ...t, status: 'cerrado' } : t)) })),
-      markRead: id => patch(id, c => ({ ...c, notices: c.notices.map(n => ({ ...n, read: true })) })),
-      dismissSuggestion: (id, sid) => patch(id, c => ({ ...c, suggestions: c.suggestions.map(s => (s.id === sid ? { ...s, dismissed: true } : s)) })),
-      changePlanSelf: (id, plan) => patch(id, c => log({
-        ...c, plan, status: c.status === 'vencido' ? 'activo' : c.status,
-        renewalAt: plan === 'free' ? undefined : new Date(Date.now() + 30 * 86400000).toISOString(),
-        payments: plan === 'free' ? c.payments : [{ id: uid('p'), date: nowIso(), amount: plan === 'plus' ? 219 : 259, concept: `Suscripción ${plan === 'plus' ? 'Plus' : 'Premium'}`, status: 'pagado' }, ...c.payments],
-      }, `Plan cambiado a ${plan}`)),
-      cancelSub: id => patch(id, c => log({ ...c, plan: 'free', renewalAt: undefined }, 'Suscripción cancelada')),
-      renewSub: id => patch(id, c => log({
-        ...c, status: 'activo', renewalAt: new Date(Date.now() + 30 * 86400000).toISOString(),
-        payments: [{ id: uid('p'), date: nowIso(), amount: c.plan === 'premium' ? 259 : 219, concept: `Renovación ${c.plan === 'premium' ? 'Premium' : 'Plus'}`, status: 'pagado' }, ...c.payments],
-      }, 'Suscripción renovada')),
+      ...actions, session, clients, getClient, me: session?.role === 'cliente' ? getClient(session.clientId) : undefined,
+      ready, authError: auth.error || loadError, healthConsent: auth.healthConsent,
+      logout: auth.signOut, signIn: auth.signIn, signUp: auth.signUp, requestReset: auth.requestReset,
+      updatePassword: auth.updatePassword, acceptHealthConsent: auth.acceptHealthConsent, saveName: auth.saveName,
     }
-  }, [st, patch])
+  }, [actions, auth, clients, ready, loadError])
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>
 }

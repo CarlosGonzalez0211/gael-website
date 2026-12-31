@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useLocation, useSearchParams, Navigate } from 'react-router-dom'
 import { BRAND, COMPARISON, FAQ, PLANS, STEPS, TIPS } from '../../data/content'
 import { SAMPLE_ANSWERS } from '../../data/seed'
 import { evaluateSafety } from '../../engine/safety'
@@ -187,30 +187,48 @@ export function Legal({ kind }: { kind: 'privacidad' | 'terminos' }) {
 }
 
 export function Login() {
-  const { loginWithEmail, login, clients } = useStore()
-  const nav = useNavigate(); const loc = useLocation()
-  const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [err, setErr] = useState('')
+  const { session, signIn, requestReset, authError } = useStore()
+  const loc = useLocation()
+  const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
+  const [msg, setMsg] = useState<{ ok?: boolean; text: string }>({ text: '' }); const [busy, setBusy] = useState(false)
   const from = (loc.state as any)?.from as string | undefined
+  if (session) {
+    const home = session.role === 'admin' ? '/admin' : '/app'
+    return <Navigate to={from?.startsWith(home) ? from : home} replace />
+  }
   return (
     <Section>
-      <div className="grid g2" style={{ gap: 32, alignItems: 'start' }}>
-        <form className="card stack" onSubmit={e => { e.preventDefault(); if (loginWithEmail(email)) nav(from?.startsWith('/app') ? from : '/app'); else setErr('No encontramos una cuenta con ese correo.') }}>
-          <h2>Iniciar sesión</h2>
-          <label className="field">Correo<input id="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" /></label>
-          <label className="field">Contraseña<input id="pw" type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete="current-password" /></label>
-          {err && <div className="err">{err}</div>}
-          <button className="btn primary" type="submit">Entrar</button>
-          <p className="small muted">¿No tienes cuenta? <Link to="/registro">Regístrate</Link> · <a href="#recuperar" onClick={e => { e.preventDefault(); setErr('La recuperación de contraseña se activará con el backend.') }}>Olvidé mi contraseña</a></p>
-          <p className="tiny muted">En este prototipo la contraseña no se valida: aún no hay base de datos ni autenticación.</p>
-        </form>
-        <div className="card soft stack">
-          <h3>Entrar como demostración</h3>
-          <p className="small muted">Explora cada panel con datos de ejemplo.</p>
-          <div className="stack-s">
-            <button className="btn" onClick={() => { login('admin'); nav('/admin') }}>Entrenador (administrador)</button>
-            {clients.slice(0, 7).map(c => <button key={c.id} className="btn" onClick={() => { login('cliente', c.id); nav('/app') }}>Cliente: {c.name} <span className="badge">{c.plan}</span></button>)}
-          </div>
-        </div>
+      <form className="card stack" style={{ maxWidth: 460, margin: '0 auto' }} onSubmit={async e => { e.preventDefault(); setBusy(true); setMsg({ text: await signIn(email, pw) }); setBusy(false) }}>
+        <h2>Iniciar sesión</h2>
+        <label className="field">Correo<input id="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" /></label>
+        <label className="field">Contraseña<input id="pw" type="password" required value={pw} onChange={e => setPw(e.target.value)} autoComplete="current-password" /></label>
+        {(msg.text || authError) && (msg.ok ? <Alert tone="blue">{msg.text}</Alert> : <div className="err">{msg.text || authError}</div>)}
+        <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
+        <p className="small muted">¿No tienes cuenta? <Link to="/registro">Regístrate</Link> · <a href="#recuperar" onClick={async e => {
+          e.preventDefault()
+          if (!email.includes('@')) return setMsg({ text: 'Escribe tu correo arriba y vuelve a tocar "Olvidé mi contraseña".' })
+          const err = await requestReset(email)
+          setMsg(err ? { text: err } : { ok: true, text: 'Si hay una cuenta con ese correo, te llegará un enlace para cambiar la contraseña.' })
+        }}>Olvidé mi contraseña</a></p>
+      </form>
+    </Section>
+  )
+}
+
+export function NewPassword() {
+  const { session, ready, updatePassword } = useStore()
+  const [pw, setPw] = useState(''); const [err, setErr] = useState(''); const [done, setDone] = useState(false)
+  return (
+    <Section>
+      <div className="card stack" style={{ maxWidth: 460, margin: '0 auto' }}>
+        <h2>Nueva contraseña</h2>
+        {!ready ? <p className="muted">Cargando…</p> : !session ? <p>El enlace venció o no es válido. <Link to="/login">Pide uno nuevo</Link>.</p>
+          : done ? <p>Contraseña actualizada. <Link to={session.role === 'admin' ? '/admin' : '/app'}>Ir a mi panel</Link></p> : (
+            <form className="stack" onSubmit={async e => { e.preventDefault(); const x = await updatePassword(pw); setErr(x); setDone(!x) }}>
+              <label className="field">Contraseña (mínimo 8 caracteres)<input id="pw" type="password" required minLength={8} value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" /></label>
+              {err && <div className="err">{err}</div>}
+              <button className="btn primary">Guardar contraseña</button>
+            </form>)}
       </div>
     </Section>
   )
@@ -218,25 +236,28 @@ export function Login() {
 
 export function Register() {
   const [sp] = useSearchParams()
-  const { register } = useStore(); const nav = useNavigate()
-  const [plan, setPlan] = useState<Plan>((['free', 'plus', 'premium'].includes(sp.get('plan') ?? '') ? sp.get('plan') : 'free') as Plan)
-  const [f, setF] = useState({ name: '', email: '', pw: '', terms: false, health: false })
-  const paid = plan !== 'free'
-  const valid = f.name && f.email.includes('@') && f.pw.length >= 8 && f.terms && (!paid || f.health)
+  const { session, signUp } = useStore()
+  const wanted = PLANS.find(p => p.id === sp.get('plan') && p.price > 0)
+  const [f, setF] = useState({ name: '', email: '', pw: '', terms: false })
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [sent, setSent] = useState(false)
+  const valid = f.name.trim() && f.email.includes('@') && f.pw.length >= 8 && f.terms
+  if (session) return <Navigate to={session.role === 'admin' ? '/admin' : '/app'} replace />
+  if (sent) return <Section><div className="card stack" style={{ maxWidth: 560, margin: '0 auto' }}><h2>Revisa tu correo</h2><p>Enviamos un enlace de confirmación a <b>{f.email}</b>. Ábrelo y después <Link to="/login">inicia sesión</Link>.</p></div></Section>
   return (
     <Section>
-      <form className="card stack" style={{ maxWidth: 560, margin: '0 auto' }} onSubmit={e => { e.preventDefault(); register(f.name, f.email, plan); nav(paid ? '/app/cuestionario' : '/app') }}>
+      <form className="card stack" style={{ maxWidth: 560, margin: '0 auto' }} onSubmit={async e => {
+        e.preventDefault(); setBusy(true)
+        const x = await signUp(f.name.trim(), f.email, f.pw)
+        setBusy(false); setSent(x === 'confirmar'); setErr(x === 'confirmar' ? '' : x)
+      }}>
         <h2>Crea tu cuenta</h2>
         <label className="field">Nombre completo<input id="name" type="text" required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>
         <label className="field">Correo<input id="email" type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
         <label className="field">Contraseña (mínimo 8 caracteres)<input id="pw" type="password" required minLength={8} value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} autoComplete="new-password" /></label>
-        <div className="stack-s"><span style={{ fontWeight: 500, fontSize: 14 }}>Plan</span>
-          <div className="opts">{PLANS.map(p => <label key={p.id} className={`opt ${plan === p.id ? 'on' : ''}`}><input type="radio" name="plan" checked={plan === p.id} onChange={() => setPlan(p.id)} />{p.name} · {p.price ? fmtMoney(p.price) + '/mes' : '$0'}</label>)}</div>
-        </div>
+        {wanted && <Alert tone="blue">El cobro en línea todavía no está activo. Tu cuenta empieza en el plan gratuito y tu entrenador activa el plan {wanted.name}.</Alert>}
         <label className="row small" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}><input type="checkbox" checked={f.terms} onChange={e => setF({ ...f, terms: e.target.checked })} /><span>Acepto los <Link to="/terminos">términos</Link> y el <Link to="/privacidad">aviso de privacidad</Link>.</span></label>
-        {paid && <label className="row small" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}><input type="checkbox" checked={f.health} onChange={e => setF({ ...f, health: e.target.checked })} /><span>Autorizo el tratamiento de mis datos de salud para elaborar mi programa de entrenamiento.</span></label>}
-        {paid && <Alert tone="blue">El cobro se simula en este prototipo. La pasarela de pagos se conectará más adelante.</Alert>}
-        <button className="btn primary" disabled={!valid}>{paid ? 'Crear cuenta y continuar' : 'Crear cuenta gratis'}</button>
+        {err && <div className="err">{err}</div>}
+        <button className="btn primary" disabled={!valid || busy}>{busy ? 'Creando…' : 'Crear cuenta'}</button>
         <p className="small muted">¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></p>
       </form>
     </Section>
