@@ -48,7 +48,7 @@ export const SECTIONS: Section[] = [
     questions: [
       { id: 'nombre', label: 'Nombre completo', type: 'text' },
       { id: 'edad', label: 'Edad', type: 'number', min: 14, max: 90, help: 'Nos ayuda a estimar rangos de esfuerzo y recuperación.' },
-      { id: 'sexo', label: 'Sexo', type: 'single', options: o('Hombre', 'Mujer', 'Otro'), help: 'Se usa en las fórmulas de metabolismo y estimación de grasa corporal.' },
+      { id: 'sexo', label: 'Sexo', type: 'single', options: o('Hombre', 'Mujer'), help: 'Se usa en las fórmulas de metabolismo y estimación de grasa corporal.' },
       { id: 'pesoKg', label: 'Peso actual', type: 'measure', units: [{ u: 'kg', factor: 1 }, { u: 'lb', factor: 0.45359 }] },
       { id: 'estaturaCm', label: 'Estatura', type: 'measure', units: [{ u: 'cm', factor: 1 }, { u: 'm', factor: 100 }, { u: 'in', factor: 2.54 }] },
       { id: 'imc', label: 'IMC', type: 'imc' },
