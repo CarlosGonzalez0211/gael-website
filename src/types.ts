@@ -131,6 +131,9 @@ export interface Client {
   tickets: Ticket[]
   suggestions: AiSuggestion[]
   activity: { date: string; text: string }[]
+  /** tiene una suscripción cobrada por Stripe */
+  billing?: boolean
+  cancels?: boolean
   stages?: GoalStage[]
   events?: CalendarEvent[]
   reports?: MonthlyReport[]

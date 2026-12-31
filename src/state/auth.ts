@@ -5,9 +5,9 @@ import type { Client, ClientStatus, Plan } from '../types'
 /** Versión del texto legal que se acepta. Cambiarla cuando asesoría legal publique el definitivo. */
 export const CONSENT_VERSION = 'borrador-0'
 
-export type Account = Pick<Client, 'id' | 'name' | 'email' | 'plan' | 'status' | 'registeredAt' | 'renewalAt'>
+export type Account = Pick<Client, 'id' | 'name' | 'email' | 'plan' | 'status' | 'registeredAt' | 'renewalAt' | 'billing' | 'cancels'>
 interface Loaded { userId: string; role: 'cliente' | 'admin'; accounts: Account[]; healthConsent: boolean }
-interface Sub { client_id: string; plan_code: Plan; status: string; current_period_end: string | null }
+interface Sub { client_id: string; plan_code: Plan; status: string; current_period_end: string | null; provider: string | null; cancel_at_period_end: boolean }
 interface Profile { id: string; role: 'cliente' | 'admin'; full_name: string; email: string; account_status: string; created_at: string }
 
 function toAccount(p: Profile, subs: Sub[]): Account {
@@ -16,7 +16,7 @@ function toAccount(p: Profile, subs: Sub[]): Account {
   const current = mine.find(s => ['active', 'cancelled'].includes(s.status) && ends(s) > Date.now())
   const lapsed = !current && mine.some(s => s.status === 'active')
   const status: ClientStatus = p.account_status === 'suspendido' ? 'suspendido' : lapsed ? 'vencido' : 'nuevo'
-  return { id: p.id, name: p.full_name || p.email, email: p.email, plan: current?.plan_code ?? 'free', status, registeredAt: p.created_at, renewalAt: current?.current_period_end ?? undefined }
+  return { id: p.id, name: p.full_name || p.email, email: p.email, plan: current?.plan_code ?? 'free', status, registeredAt: p.created_at, renewalAt: current?.current_period_end ?? undefined, billing: mine.some(s => s.provider === 'stripe' && ['active', 'past_due'].includes(s.status)), cancels: current?.cancel_at_period_end }
 }
 
 async function fetchAccounts(userId: string): Promise<Loaded> {
@@ -26,7 +26,7 @@ async function fetchAccounts(userId: string): Promise<Loaded> {
   const me = own.data as Profile
   const admin = me.role === 'admin'
   const profiles = admin ? await db.from('profiles').select('*').eq('role', 'cliente').order('created_at', { ascending: false }) : { data: [me], error: null }
-  const subs = await db.from('subscriptions').select('client_id, plan_code, status, current_period_end')
+  const subs = await db.from('subscriptions').select('client_id, plan_code, status, current_period_end, provider, cancel_at_period_end')
   const consent = await db.from('consents').select('id').eq('client_id', userId).eq('kind', 'health_data').limit(1)
   const error = profiles.error ?? subs.error ?? consent.error
   if (error) throw error

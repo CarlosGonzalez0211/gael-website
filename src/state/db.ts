@@ -118,7 +118,18 @@ export async function loadClients(accounts: Account[], admin: boolean): Promise<
 }
 
 export const audit = (client: string, action: string) => ok(db().from('audit_log').insert({ client_id: client, entity: 'client', action }))
-export const notice = (client: string, text: string, from = 'entrenador') => ok(db().from('notifications').insert({ user_id: client, kind: from, title: text }))
+/** Endpoints propios (carpeta server/), con la sesión actual. */
+export async function api<T = any>(name: string, body: object): Promise<T> {
+  const token = (await db().auth.getSession()).data.session?.access_token
+  const res = await fetch(`/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(data?.error ?? 'sin conexión con el servidor')
+  return data
+}
+export async function notice(client: string, text: string, from = 'entrenador') {
+  await ok(db().from('notifications').insert({ user_id: client, kind: from, title: text }))
+  void api('notify', { client }).catch(() => {}) // el aviso ya quedó en el panel aunque falle el correo
+}
 export const saveDraft = (client: string, r: Routine) => ok(db().rpc('save_draft', { client, r }))
 
 export async function saveLog(client: string, l: SessionLog, routine?: Routine) {

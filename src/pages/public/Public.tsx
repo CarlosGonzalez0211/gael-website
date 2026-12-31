@@ -254,7 +254,7 @@ export function Register() {
         <label className="field">Nombre completo<input id="name" type="text" required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>
         <label className="field">Correo<input id="email" type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
         <label className="field">Contraseña (mínimo 8 caracteres)<input id="pw" type="password" required minLength={8} value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} autoComplete="new-password" /></label>
-        {wanted && <Alert tone="blue">El cobro en línea todavía no está activo. Tu cuenta empieza en el plan gratuito y tu entrenador activa el plan {wanted.name}.</Alert>}
+        {wanted && <Alert tone="blue">Tu cuenta empieza en el plan gratuito. Al entrar, contrata el plan {wanted.name} en «Mi suscripción».</Alert>}
         <label className="row small" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}><input type="checkbox" checked={f.terms} onChange={e => setF({ ...f, terms: e.target.checked })} /><span>Acepto los <Link to="/terminos">términos</Link> y el <Link to="/privacidad">aviso de privacidad</Link>.</span></label>
         {err && <div className="err">{err}</div>}
         <button className="btn primary" disabled={!valid || busy}>{busy ? 'Creando…' : 'Crear cuenta'}</button>

@@ -5,6 +5,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { evaluateSafety } from '../src/engine/safety'
 import { generateRoutine } from '../src/engine/generator'
+import { email, emailOf } from './_lib'
 
 declare const process: { env: Record<string, string | undefined> }
 
@@ -55,6 +56,7 @@ export default async function handler(req: any, res: any) {
       ok(await db.rpc('save_draft', { client: id, r: generateRoutine(answers, safety) }))
     }
     ok(await db.from('audit_log').insert({ actor_id: id, client_id: id, entity: 'questionnaire', action: `Cuestionario enviado · semáforo ${safety.semaforo}` }))
+    await email(await emailOf(db as any, 'role', 'admin'), 'Cuestionario nuevo', 'Un cliente envió su cuestionario. Revísalo en tu panel.')
     return send(200, { semaforo: safety.semaforo })
   } catch (e: any) {
     console.error('submit-questionnaire', e?.message)

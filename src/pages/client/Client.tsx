@@ -1,5 +1,6 @@
+import { api } from '../../state/db'
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../state/store'
 import { Alert, BarChart, Confirm, Empty, fmtDate, fmtMoney, daysUntil, Kpi, LineChart, PageHead, PlanBadge, PlanGate, SemaforoBadge, StatusBadge, Tabs, Video, planName } from '../../components/ui'
 import { ExerciseDetail, ExerciseRow, SessionCard, WeekStrip } from '../../components/Exercise'
@@ -312,21 +313,33 @@ export function TipsLibrary() {
 export function Subscription() {
   const { me } = useMe()
   const days = daysUntil(me.renewalAt)
+  const [sp] = useSearchParams()
+  const [busy, setBusy] = useState(false); const [error, setError] = useState('')
+  const pay = async (body: object) => {
+    setBusy(true); setError('')
+    try { window.location.assign((await api<{ url: string }>('stripe', body)).url) }
+    catch (e: any) { setError(e.message); setBusy(false) }
+  }
   return (
     <div className="stack">
       <PageHead title="Mi suscripción" actions={<StatusBadge s={me.status} />} />
       {me.status === 'vencido' && <Alert tone="amber" title="Tu suscripción venció">Escribe a tu entrenador para renovarla.</Alert>}
-      <Alert tone="blue">El cobro en línea todavía no está activo. Tu entrenador activa o cambia tu plan.</Alert>
-      <div className="grid g3"><Kpi value={planName(me.plan)} label="Plan actual" /><Kpi value={me.plan === 'free' ? '$0' : fmtMoney(me.plan === 'plus' ? 219 : 259)} label="Precio mensual" /><Kpi value={me.renewalAt ? `${fmtDate(me.renewalAt, false)}${days !== undefined ? ` (${days} d)` : ''}` : '—'} label="Próxima renovación" /></div>
+      {sp.get('pago') === 'ok' && <Alert tone="green">Gracias. Estamos confirmando tu pago; si tu plan no cambia en un momento, recarga la página.</Alert>}
+      {error && <div className="err">{error}</div>}
+      <div className="grid g3"><Kpi value={planName(me.plan)} label="Plan actual" /><Kpi value={me.plan === 'free' ? '$0' : fmtMoney(me.plan === 'plus' ? 219 : 259)} label="Precio mensual" /><Kpi value={me.renewalAt ? `${fmtDate(me.renewalAt, false)}${days !== undefined ? ` (${days} d)` : ''}` : '—'} label={me.cancels ? 'Tu acceso termina' : 'Próxima renovación'} /></div>
       <div className="grid g3">{PLANS.map(p => (
         <div key={p.id} className={`card plan ${me.plan === p.id ? 'hl' : ''}`}>
           <div className="row between"><h3>{p.name}</h3>{me.plan === p.id && <span className="badge blue">Plan actual</span>}</div>
           <div><span className="price">{p.price ? fmtMoney(p.price) : '$0'}</span> <span className="muted small">{p.period}</span></div>
           <ul>{p.features.slice(0, 5).map(f => <li key={f}>{f}</li>)}</ul>
+          {p.price > 0 && me.plan !== p.id && <button className="btn primary" style={{ marginTop: 'auto' }} disabled={busy} onClick={() => {
+            if (!me.billing || window.confirm(`¿Cambiar a ${p.name}? La diferencia se ajusta en tu próximo cobro.`)) void pay({ action: 'checkout', plan: p.id })
+          }}>{me.billing ? `Cambiar a ${p.name}` : `Suscribirme a ${p.name}`}</button>}
         </div>))}</div>
+      {me.billing && <div><button className="btn" disabled={busy} onClick={() => void pay({ action: 'portal' })}>Administrar tarjeta o cancelar</button></div>}
       <div className="card stack-s"><h3>Historial de pagos</h3>
         {me.payments.length ? <div className="table-wrap"><table><thead><tr><th>Fecha</th><th>Concepto</th><th className="num">Monto</th><th>Estado</th></tr></thead><tbody>{me.payments.map(p => <tr key={p.id}><td>{fmtDate(p.date)}</td><td>{p.concept}</td><td className="num">{fmtMoney(p.amount)}</td><td><StatusBadge s={p.status} /></td></tr>)}</tbody></table></div> : <p className="muted small">Sin pagos registrados.</p>}
-        <p className="tiny muted">Método de pago y comprobantes se conectarán con la pasarela de pagos.</p></div>
+        <p className="tiny muted">Los pagos se procesan con Stripe; aquí no se guardan datos de tu tarjeta.</p></div>
     </div>
   )
 }

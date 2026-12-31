@@ -62,7 +62,7 @@ export function PanelLayout({ role, items }: { role: 'cliente' | 'admin'; items:
   if (!session || session.role !== role) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
   return (
     <>
-      <div className="demo-banner">Versión en desarrollo · todavía sin cobros en línea ni textos legales definitivos</div>
+      <div className="demo-banner">Versión en desarrollo · textos legales aún no definitivos</div>
       <div className="mobilebar">
         <button className="btn sm" aria-label="Abrir menú" onClick={() => setOpen(true)}>☰</button>
         <Logo to={role === 'admin' ? '/admin' : '/app'} />

@@ -6,9 +6,11 @@ const devApi = (mode: string): Plugin => ({
   name: 'dev-api',
   configureServer(server) {
     Object.assign(process.env, loadEnv(mode, process.cwd(), ''))
-    server.middlewares.use('/api/submit-questionnaire', async (req, res) => {
-      const mod = await server.ssrLoadModule('/server/submit-questionnaire.ts')
-      await mod.default(req, res)
+    server.middlewares.use('/api', async (req, res, next) => {
+      const name = /^\/([a-z-]+)(\?|$)/.exec(req.url ?? '')?.[1]
+      if (!name) return next()
+      try { await (await server.ssrLoadModule(`/server/${name}.ts`)).default(req, res) }
+      catch (e) { next(e) }
     })
   },
 })

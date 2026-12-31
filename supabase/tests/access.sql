@@ -165,6 +165,15 @@ begin
 exception when others then insert into results values ('El entrenador guarda todo: ' || sqlerrm, false);
 end $$;
 reset role;
+update subscriptions set status = 'cancelled' where client_id = '00000000-0000-0000-0000-0000000000e1';
+insert into subscriptions (client_id, plan_code, status, provider, provider_subscription_id, current_period_end)
+  values ('00000000-0000-0000-0000-0000000000e1', 'plus', 'active', 'stripe', 'sub_prueba', now() + interval '30 days');
+set local role authenticated;
+do $$ begin
+  begin perform public.admin_set_plan('00000000-0000-0000-0000-0000000000e1', 'premium'); insert into results values ('No se cambia a mano un plan de Stripe', false);
+  exception when others then insert into results values ('No se cambia a mano un plan de Stripe', sqlerrm like '%Stripe%'); end;
+end $$;
+reset role;
 insert into results select 'La evaluación genera sugerencia', count(*) >= 1 from change_proposals p join routines r on r.id = p.routine_id where r.client_id = '00000000-0000-0000-0000-0000000000e1';
 select test, coalesce(passed, false) as passed from results;
 rollback;

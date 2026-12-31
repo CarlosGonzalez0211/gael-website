@@ -1,5 +1,5 @@
 // server/submit-questionnaire.ts
-import { createClient } from "@supabase/supabase-js";
+import { createClient as createClient2 } from "@supabase/supabase-js";
 
 // src/engine/safety.ts
 var ZONE_TO_JOINT = [
@@ -593,8 +593,8 @@ var SYSTEMS = [
 ];
 function coverage(p) {
   const muscles = ["pecho", "espalda", "hombros", "b\xEDceps", "tr\xEDceps", "cu\xE1driceps", "posterior", "core"];
-  const ok = muscles.filter((m) => candidates(m, p, "avanzado").length >= 2).length;
-  return ok / muscles.length;
+  const ok2 = muscles.filter((m) => candidates(m, p, "avanzado").length >= 2).length;
+  return ok2 / muscles.length;
 }
 function scoreSystems(p, a) {
   const cov = coverage(p);
@@ -818,6 +818,36 @@ function cardioFor(p, i) {
   return void 0;
 }
 
+// server/_lib.ts
+import { createClient } from "@supabase/supabase-js";
+var env = (name) => process.env[name];
+function ok(r) {
+  if (r.error) throw r.error;
+  return r.data;
+}
+async function email(to, subject, text) {
+  const key = env("RESEND_API_KEY"), from = env("EMAIL_FROM");
+  if (!key || !from || !to.length) return false;
+  const link = env("APP_URL") ? `
+
+${env("APP_URL")}/login` : "";
+  try {
+    const results = await Promise.all(to.map((one) => fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [one], subject, text: text + link })
+    })));
+    results.filter((r) => !r.ok).forEach((r) => console.error("resend", r.status));
+    return results.every((r) => r.ok);
+  } catch (e) {
+    console.error("resend", e?.message);
+    return false;
+  }
+}
+async function emailOf(db, column, value) {
+  return ok(await db.from("profiles").select("email").eq(column, value)).map((p) => p.email);
+}
+
 // server/submit-questionnaire.ts
 async function handler(req, res) {
   const send = (code, body2) => {
@@ -829,7 +859,7 @@ async function handler(req, res) {
   const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!url || !secret) return send(500, { error: "Falta configurar el servidor" });
-  const db = createClient(url, secret, { auth: { persistSession: false } });
+  const db = createClient2(url, secret, { auth: { persistSession: false } });
   const token = String(req.headers.authorization ?? "").replace(/^Bearer /, "");
   const { data: auth } = await db.auth.getUser(token);
   const id = auth?.user?.id;
@@ -851,16 +881,16 @@ async function handler(req, res) {
   const answers = body?.answers;
   if (!answers || typeof answers !== "object" || JSON.stringify(answers).length > 1e5) return send(400, { error: "Datos no v\xE1lidos" });
   try {
-    const ok = (r) => {
+    const ok2 = (r) => {
       if (r.error) throw r.error;
       return r.data;
     };
-    const profile = ok(await db.from("profiles").select("account_status").eq("id", id).single());
-    const consent = ok(await db.from("consents").select("id").eq("client_id", id).eq("kind", "health_data").limit(1));
+    const profile = ok2(await db.from("profiles").select("account_status").eq("id", id).single());
+    const consent = ok2(await db.from("consents").select("id").eq("client_id", id).eq("kind", "health_data").limit(1));
     if (profile.account_status !== "activo" || !consent.length) return send(403, { error: "Falta el consentimiento o la cuenta est\xE1 suspendida" });
     const safety = evaluateSafety(answers);
-    const submission = ok(await db.from("questionnaire_submissions").insert({ client_id: id, form_version: "v1", answers }).select("id").single());
-    ok(await db.from("safety_assessments").insert({
+    const submission = ok2(await db.from("questionnaire_submissions").insert({ client_id: id, form_version: "v1", answers }).select("id").single());
+    ok2(await db.from("safety_assessments").insert({
       client_id: id,
       submission_id: submission.id,
       light: safety.semaforo,
@@ -876,11 +906,12 @@ async function handler(req, res) {
       location: answers.lugar,
       updated_at: (/* @__PURE__ */ new Date()).toISOString()
     });
-    const subs = ok(await db.from("subscriptions").select("id").eq("client_id", id).in("status", ["active", "cancelled"]).gt("current_period_end", (/* @__PURE__ */ new Date()).toISOString()));
+    const subs = ok2(await db.from("subscriptions").select("id").eq("client_id", id).in("status", ["active", "cancelled"]).gt("current_period_end", (/* @__PURE__ */ new Date()).toISOString()));
     if (safety.semaforo !== "rojo" && subs.length) {
-      ok(await db.rpc("save_draft", { client: id, r: generateRoutine(answers, safety) }));
+      ok2(await db.rpc("save_draft", { client: id, r: generateRoutine(answers, safety) }));
     }
-    ok(await db.from("audit_log").insert({ actor_id: id, client_id: id, entity: "questionnaire", action: `Cuestionario enviado \xB7 sem\xE1foro ${safety.semaforo}` }));
+    ok2(await db.from("audit_log").insert({ actor_id: id, client_id: id, entity: "questionnaire", action: `Cuestionario enviado \xB7 sem\xE1foro ${safety.semaforo}` }));
+    await email(await emailOf(db, "role", "admin"), "Cuestionario nuevo", "Un cliente envi\xF3 su cuestionario. Rev\xEDsalo en tu panel.");
     return send(200, { semaforo: safety.semaforo });
   } catch (e) {
     console.error("submit-questionnaire", e?.message);
