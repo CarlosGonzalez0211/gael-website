@@ -1,13 +1,16 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { PanelLayout, PublicLayout, type NavItem } from './components/Layouts'
-import { About, FaqPage, Home, HowItWorks, Legal, Login, Plans, PublicTips, Register, SampleRoutine } from './pages/public/Public'
+import { About, FaqPage, HowItWorks, Legal, Login, Plans, PublicTips, Register, SampleRoutine } from './pages/public/Public'
 import { Questionnaire, QuestionnaireResult } from './pages/onboarding/Questionnaire'
 import { ClientHome, FollowUp, Injuries, Library, LibraryDetail, MyTraining, Profile, Progress, SessionRunner, Subscription, Supplements, Support, TipsLibrary } from './pages/client/Client'
 import { AdminContent, AdminHome, AdminLibrary, AdminPayments, AdminProgress, AdminQuestionnaires, AdminRoutines, AdminSupport, ClientFile, Clients, RoutineEditor } from './pages/admin/Admin'
 import { useStore } from './state/store'
 
 function ScrollTop() { const { pathname } = useLocation(); useEffect(() => { window.scrollTo(0, 0) }, [pathname]); return null }
+
+/** The home page is the landing page, a separate HTML entry: leave the app with a full page load. */
+function ToLanding() { useEffect(() => { window.location.replace('/') }, []); return null }
 
 export default function App() {
   const { me, clients } = useStore()
@@ -44,7 +47,7 @@ export default function App() {
       <ScrollTop />
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route index element={<Home />} />
+          <Route index element={<ToLanding />} />
           <Route path="como-funciona" element={<HowItWorks />} />
           <Route path="planes" element={<Plans />} />
           <Route path="rutina-muestra" element={<SampleRoutine />} />

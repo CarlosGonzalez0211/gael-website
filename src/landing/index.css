@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+
+@import '@fontsource-variable/fraunces/wght.css';
+@import '@fontsource-variable/fraunces/wght-italic.css';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+
+/*
+ * Design tokens — "clinical paper" palette.
+ * Use these via Tailwind utilities (bg-paper, text-ink, text-accent, border-line, font-display …).
+ * Never hard-code hex values in components.
+ */
+@theme {
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Surfaces */
+  --color-paper: #f4f6f4; /* page background, cool clinical off-white */
+  --color-surface: #ffffff; /* cards */
+  --color-mist: #e9eeec; /* subtle fills, bezel shells */
+  --color-ink: #0b1a17; /* primary text + dark sections */
+  --color-ink-soft: #13241f; /* raised surface inside dark sections */
+  --color-muted: #566461; /* secondary text on light */
+  --color-muted-light: #9fb0ac; /* secondary text on dark */
+
+  /* Lines (always translucent, never flat gray) */
+  --color-line: rgb(11 26 23 / 0.08);
+  --color-line-strong: rgb(11 26 23 / 0.14);
+  --color-line-dark: rgb(255 255 255 / 0.09);
+
+  /* Accent — clinical teal */
+  --color-accent: #0d6b61;
+  --color-accent-hover: #0a5850;
+  --color-accent-bright: #5fd3c0; /* accent on dark backgrounds */
+  --color-accent-soft: #dcefea; /* tinted fills */
+
+  /* Signal — used sparingly (pulse dots, "recommended" badge, ECG highlights) */
+  --color-signal: #e0613f;
+  --color-signal-soft: #fbe6df;
+
+  --ease-clinical: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --shadow-soft: 0 1px 2px rgb(11 26 23 / 0.04), 0 12px 32px -12px rgb(11 26 23 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(11 26 23 / 0.04), 0 24px 56px -20px rgb(11 26 23 / 0.22);
+  --shadow-inset-hi: inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* Dark sections: the teal accent is only ~2.8:1 on ink, so use the bright accent for focus there. */
+  .bg-ink :focus-visible {
+    outline-color: var(--color-accent-bright);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer utilities {
+  /* Fine clinical grid used as a faint background texture */
+  .bg-clinical-grid {
+    background-image:
+      linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .bg-clinical-grid-dark {
+    background-image:
+      linear-gradient(to right, var(--color-line-dark) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-line-dark) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

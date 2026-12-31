@@ -106,3 +106,9 @@ Dadas en comentarios sobre el flowchart y en los documentos originales:
 - Cada cambio de lógica del motor se prueba con los clientes de `src/data/seed.ts`.
 - No inventar contenido clínico ni referencias bibliográficas; marcarlo como pendiente.
 - Antes de un cambio grande, leer `docs/SRS.md`. Para ver el flujo completo: `docs/flowchart.html`.
+
+## Página de inicio (diciembre 2026)
+
+- `/` es la landing (`index.html` → `src/landing/`), con Tailwind v4. El resto de las rutas es la app (`app.html` → `src/`). Ver `vite.config.ts` y `vercel.json`.
+- Pendiente antes de anunciar el sitio: WhatsApp, correo e Instagram reales (`src/landing/content/site.ts`), precios y planes (la landing muestra Base/Online/Integral/Élite; la app, Gratis/Plus/Premium), certificación de Gael, y registro real (hoy las cuentas se simulan).
+- Las fotos son de Unsplash; ninguna persona mostrada es Gael ni un cliente.
