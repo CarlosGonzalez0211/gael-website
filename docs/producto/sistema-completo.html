@@ -42,7 +42,7 @@ figure{margin:0 0 12px;overflow-x:auto}#map{display:block;width:100%;min-width:7
 <nav><a href="#progreso">Avance</a><a href="#objetivo">Objetivo</a><a href="#funciones">Funcionalidades</a><a href="#tecnica">Implementación</a><a href="#contenido">Contenido</a><a href="#metas">Metas</a><a href="#riesgos">Huecos y riesgos</a><a href="#preguntas">Preguntas</a></nav>
 
 <section id="progreso"><h2>Diagrama de avance</h2>
-<p>Actualizado al 30 de diciembre de 2026: <b id="total"></b>. Sigue las flechas para ver el orden de construcción y toca un bloque para ver sus tareas. En GitHub ya hay un prototipo con datos de demostración; aquí solo cuenta como hecho lo conectado y comprobado.</p>
+<p>Actualizado al 30 de diciembre de 2026: <b id="total"></b>. Sigue las flechas para ver el orden de construcción y toca un bloque para ver sus tareas. La plataforma ya está conectada a la base de datos en la rama <code>feat/database</code> (todavía no publicada). Aquí solo cuenta como hecho lo comprobado; «en curso» incluye lo construido que falta probar o completar.</p>
 <p class="legend"><span class="h">Hecho</span><span class="c">En curso</span><span class="p">Pendiente</span></p>
 <figure><svg id="map" viewBox="0 0 860 430" aria-label="Orden de construcción de los módulos y su avance"></svg></figure>
 <div class="area" id="detail" aria-live="polite"></div></section>
@@ -70,7 +70,7 @@ figure{margin:0 0 12px;overflow-x:auto}#map{display:block;width:100%;min-width:7
 <tr><td>Base de datos y acceso</td><td>Crear las tablas en Supabase, cuentas con correo, recuperación de contraseña y reglas para que cada quien vea solo lo suyo</td></tr>
 <tr><td>Lógica de servidor</td><td>Funciones para permisos por plan, cribado de seguridad, publicación de rutinas y estadísticas</td></tr>
 <tr><td>Motor de IA</td><td>Cuestionario validado → perfil → seguridad → sistemas candidatos con puntuación → ejercicios de la biblioteca → propuesta. Se llama desde el servidor y solo con los datos necesarios</td></tr>
-<tr><td>Pagos</td><td>Suscripción mensual con avisos automáticos de cobro, fallo y cancelación. Proveedor por elegir (Stripe o Mercado Pago)*</td></tr>
+<tr><td>Pagos</td><td>Suscripción mensual con avisos automáticos de cobro, fallo y cancelación. Con Stripe; el correo se envía con Resend</td></tr>
 <tr><td>Tareas programadas</td><td>Abrir evaluaciones cada 14 o 28 días, vencer suscripciones, informes mensuales, recordatorios</td></tr>
 <tr><td>Videos e imágenes</td><td>Almacenamiento y revisión antes de publicar lo generado con IA</td></tr>
 <tr><td>Avisos</td><td>Dentro de la plataforma y por correo*</td></tr>
@@ -123,7 +123,7 @@ figure{margin:0 0 12px;overflow-x:auto}#map{display:block;width:100%;min-width:7
 <h3>Operación</h3><ol start="11">
 <li>¿Los videos serán propios, generados con IA o con licencia?</li>
 <li>¿Qué profesional validará las reglas de seguridad y entrenamiento?</li>
-<li>¿Con qué prefieren cobrar y necesitan facturar?</li>
+<li>Ya se eligió Stripe para cobrar. ¿Necesitan facturar?</li>
 <li>¿En cuánto tiempo debe recibir el cliente su primera rutina?</li></ol></section>
 </main>
 <script>
@@ -151,7 +151,7 @@ const MOD=[
 ["Decisiones","Etapa 0",0,0,[["Objetivo y funcionalidades documentados","h"],["Responder preguntas del producto","c"],["Precios, planes y nombre finales","p"],["Reglas de entrenamiento y seguridad","p"]]],
 ["Base de datos","Etapa 1",1,0,[["Diseño de las tablas","h"],["Llaves de Supabase verificadas","h"],["Crear las 39 tablas","h"],["Probar reglas de acceso","h"]]],
 ["Cuentas","Etapa 1",2,0,[["Registro e inicio de sesión (falta probarlo)","c"],["Recuperar contraseña (falta probarlo)","c"],["Perfil del cliente (nombre ya se guarda)","c"]]],
-["Pagos","Etapa 1",3,0,[["Elegir proveedor (Stripe)","h"],["Suscripción Plus (faltan las llaves)","c"],["Cambios, cancelación e historial","c"]]],
+["Pagos","Etapa 1",3,0,[["Elegir proveedores: Stripe (cobros) y Resend (correo)","h"],["Suscripción Plus y Premium (falta probar un cobro)","c"],["Cambios, cancelación e historial","c"]]],
 ["Cuestionario","Etapa 1",3,1,[["Formulario por secciones (en otra rama)","c"],["Preguntas condicionales","p"],["Guardar respuestas","c"]]],
 ["Seguridad","Etapa 1",2,1,[["Semáforo verde, naranja y rojo","c"],["Decisión del entrenador","c"],["Pruebas con clientes hipotéticos","p"]]],
 ["Rutinas con IA","Etapa 1",1,1,[["Especificar el motor completo","p"],["Generar propuesta","c"],["Historial de versiones","c"]]],
@@ -160,9 +160,9 @@ const MOD=[
 ["Evaluaciones","Etapa 1",1,2,[["Cuestionario cada 28 días","c"],["Resumen para el entrenador","c"],["Ajuste de rutina","c"]]],
 ["Premium","Etapa 2",2,2,[["Evaluación cada 14 días","p"],["Comparativas e informe mensual","c"],["Objetivos por etapas","c"],["Propuestas avanzadas","p"]]],
 ["Extras","Etapa 3",3,2,[["Alternativas de ejercicios","c"],["Calendario y eventos","c"],["PDF y hábitos (solo imprimir informe)","c"]]],
-["Página pública","En paralelo",0,3,[["Sitio base en español e inglés","h"],["Cambios de tus comentarios","p"],["Planes y precios correctos","p"],["Fotos y certificaciones","p"]]],
-["Biblioteca","En paralelo",1,3,[["Lista de ejercicios","c"],["Videos revisados","p"],["Buscador y filtros","p"]]],
-["Contenido","En paralelo",2,3,[["35 fichas de suplementos","p"],["50 fichas de lesiones","p"],["Consejos y avisos","p"]]],
+["Página pública","En paralelo",0,3,[["Sitio base en español","h"],["Cambios de tus comentarios","p"],["Planes y precios correctos","p"],["Fotos y certificaciones","p"]]],
+["Biblioteca","En paralelo",1,3,[["Lista de ejercicios","c"],["Videos revisados","p"],["Buscador y filtros","c"]]],
+["Contenido","En paralelo",2,3,[["35 fichas de suplementos (3 borradores)","c"],["50 fichas de lesiones (falta redactarlas)","p"],["Consejos y avisos (borradores)","c"]]],
 ["Legal","En paralelo",3,3,[["Aviso de privacidad","p"],["Consentimiento de datos de salud (falta el texto legal)","c"],["Términos y cancelación","p"]]]];
 const NS="http://www.w3.org/2000/svg",map=document.getElementById("map"),X=c=>10+c*220,Y=r=>10+r*104+(r===3?24:0);
 function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text)e.textContent=text;parent.appendChild(e);return e}
