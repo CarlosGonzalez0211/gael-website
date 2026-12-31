@@ -216,7 +216,7 @@ export function QuestionnaireResult() {
   return (
     <div className="stack" style={{ maxWidth: 760 }}>
       <PageHead title="Resultado de tu cribado de seguridad" actions={<SemaforoBadge s={s} />} />
-      <Alert tone={tone} title={`${s === 'verde' ? '🟢' : s === 'naranja' ? '🟡' : '🔴'} ${copy.title}`}>
+      <Alert tone={tone} title={`${copy.title}`}>
         <div className="stack-s">{copy.body.map(p => <p key={p}>{p}</p>)}<p><b>Importante:</b> {copy.important}</p></div>
       </Alert>
       {s !== 'rojo' ? (

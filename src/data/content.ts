@@ -1,6 +1,6 @@
 import type { Plan } from '../types'
 
-export const BRAND = 'Gael Training' // ⚠️ nombre y logotipo pendientes de definir
+export const BRAND = 'Gael Barraza'
 
 export interface PlanInfo {
   id: Plan; name: string; price: number; period: string; tagline: string

@@ -1,10 +1,16 @@
+import { List } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BRAND } from '../data/content'
 import { useStore } from '../state/store'
 
 export function Logo({ to = '/' }: { to?: string }) {
-  return <Link to={to} className="logo"><i>G</i>{BRAND}</Link>
+  return (
+    <Link to={to} className="logo">
+      <svg viewBox="0 0 28 16" fill="none" aria-hidden="true"><path d="M1 9h6l2.5-6 3.5 11 3-8 1.5 3H27" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      {BRAND}
+    </Link>
+  )
 }
 
 export function PublicLayout() {
@@ -16,8 +22,9 @@ export function PublicLayout() {
     <>
       <header className="topbar">
         <div className="container">
+          <div className="bar">
           <Logo />
-          <button className="btn sm menu-btn" aria-expanded={open} aria-label="Menú" onClick={() => setOpen(o => !o)}>☰ Menú</button>
+          <button className="btn sm menu-btn" aria-expanded={open} aria-label="Menú" onClick={() => setOpen(o => !o)}><List size={16} aria-hidden /> Menú</button>
           <nav className={`nav ${open ? 'open' : ''}`} onClick={() => setOpen(false)} aria-label="Principal">
             {links.map(([to, l]) => <NavLink key={to} to={to} end className={({ isActive }) => `link ${isActive ? 'active' : ''}`}>{l}</NavLink>)}
             {session ? (
@@ -32,6 +39,7 @@ export function PublicLayout() {
               </>
             )}
           </nav>
+          </div>
         </div>
       </header>
       <main><Outlet /></main>
@@ -51,7 +59,7 @@ export function PublicLayout() {
   )
 }
 
-export interface NavItem { to: string; label: string; icon: string; end?: boolean; badge?: number }
+export interface NavItem { to: string; label: string; icon: ReactNode; end?: boolean; badge?: number }
 
 export function PanelLayout({ role, items }: { role: 'cliente' | 'admin'; items: NavItem[] }) {
   const { session, logout, me } = useStore()
@@ -63,7 +71,7 @@ export function PanelLayout({ role, items }: { role: 'cliente' | 'admin'; items:
     <>
       <div className="demo-banner">Prototipo de frontend con datos de demostración · sin base de datos conectada</div>
       <div className="mobilebar">
-        <button className="btn sm" aria-label="Abrir menú" onClick={() => setOpen(true)}>☰</button>
+        <button className="btn sm" aria-label="Abrir menú" onClick={() => setOpen(true)}><List size={18} aria-hidden /></button>
         <Logo to={role === 'admin' ? '/admin' : '/app'} />
       </div>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}

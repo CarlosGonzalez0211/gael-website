@@ -35,7 +35,7 @@ export function ClientHome() {
       )}
       {me.plan === 'free' && <Alert tone="blue" title="Estás en el plan gratuito">Explora la <Link to="/app/biblioteca">biblioteca</Link>, los <Link to="/app/tips">consejos</Link> y la <Link to="/rutina-muestra">rutina de muestra</Link>. Para recibir tu programa personalizado, <Link to="/app/suscripcion">elige Plus o Premium</Link>.</Alert>}
       {me.plan !== 'free' && !me.answers && <Alert tone="amber" title="Programa pendiente: completa tu cuestionario"><Link className="btn sm primary" to="/app/cuestionario">Empezar cuestionario</Link></Alert>}
-      {me.safety?.semaforo === 'rojo' && !r && <Alert tone="red" title="🔴 Tu programa está pendiente de valoración">Tu entrenador está revisando tu caso. Te avisaremos aquí. <Link to="/app/resultado">Ver detalle</Link></Alert>}
+      {me.safety?.semaforo === 'rojo' && !r && <Alert tone="red" title="Tu programa está pendiente de valoración">Tu entrenador está revisando tu caso. Te avisaremos aquí. <Link to="/app/resultado">Ver detalle</Link></Alert>}
       {me.answers && me.safety?.semaforo !== 'rojo' && !r && <Alert tone="amber" title="Tu programa está pendiente de asignación">Tu entrenador está revisando la propuesta de rutina. Te avisaremos cuando esté lista.</Alert>}
 
       {r && !expired && (
@@ -47,13 +47,13 @@ export function ClientHome() {
           <div className="card stack">
             <div className="row between"><h3>Hoy</h3><span className="small muted">{DAY_NAMES[todayIdx()]}</span></div>
             {today ? (
-              doneToday ? <p>✅ Ya completaste <b>{today.name}</b> hoy. Buen trabajo.</p> : (
+              doneToday ? <p>Ya completaste <b>{today.name}</b> hoy. Buen trabajo.</p> : (
                 <>
                   <div className="row between"><div><b>{today.name}</b><div className="small muted">{today.muscles.join(', ')} · {today.exercises.length} ejercicios</div></div><Link className="btn primary" to={`/app/entrenamiento/${r.sessions.indexOf(today)}`}>Empezar entrenamiento</Link></div>
                   <Alert tone="" title={`Antes de entrenar · ${tip.t}`}>{tip.d}</Alert>
                 </>
               )
-            ) : <p>Hoy es día de descanso. Recuperarte también es parte del programa 💪 {r.sessions.length ? `Tu próxima sesión es ${nextSession(r.sessions.map(s => s.day), r.sessions)}.` : ''}</p>}
+            ) : <p>Hoy es día de descanso. Recuperarte también es parte del programa. {r.sessions.length ? `Tu próxima sesión es ${nextSession(r.sessions.map(s => s.day), r.sessions)}.` : ''}</p>}
           </div>
           <div className="card stack-s"><h3>Resumen de tu rutina</h3><WeekStrip routine={r} /><div className="row"><Link to="/app/entrenamiento" className="btn sm">Ver mi entrenamiento</Link><span className="small muted">Actualizada: {fmtDate(r.approvedAt)} · Tu rutina sigue vigente</span></div></div>
         </>

@@ -1,3 +1,4 @@
+import { BookOpen, Barbell, ChartLineUp, ChatCircle, ClipboardText, CreditCard, FirstAid, House, Lightbulb, NotePencil, Pill, Receipt, User, Users } from '@phosphor-icons/react'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { PanelLayout, PublicLayout, type NavItem } from './components/Layouts'
@@ -16,31 +17,31 @@ export default function App() {
   const { me, clients } = useStore()
   const unread = me?.notices.filter(n => !n.read).length
   const clientNav: NavItem[] = [
-    { to: '/app', label: 'Inicio', icon: '🏠', end: true, badge: unread },
-    { to: '/app/entrenamiento', label: 'Mi entrenamiento', icon: '🏋️' },
-    { to: '/app/progreso', label: 'Mi progreso', icon: '📈' },
-    { to: '/app/seguimiento', label: 'Seguimiento', icon: '📝' },
-    { to: '/app/biblioteca', label: 'Biblioteca', icon: '📚' },
-    { to: '/app/suplementos', label: 'Suplementación', icon: '💊' },
-    { to: '/app/lesiones', label: 'Lesiones', icon: '🩹' },
-    { to: '/app/tips', label: 'Consejos', icon: '💡' },
-    { to: '/app/suscripcion', label: 'Mi suscripción', icon: '💳' },
-    { to: '/app/perfil', label: 'Mi perfil', icon: '👤' },
-    { to: '/app/soporte', label: 'Atención al cliente', icon: '💬' },
+    { to: '/app', label: 'Inicio', icon: <House size={18} weight="light" />, end: true, badge: unread },
+    { to: '/app/entrenamiento', label: 'Mi entrenamiento', icon: <Barbell size={18} weight="light" /> },
+    { to: '/app/progreso', label: 'Mi progreso', icon: <ChartLineUp size={18} weight="light" /> },
+    { to: '/app/seguimiento', label: 'Seguimiento', icon: <NotePencil size={18} weight="light" /> },
+    { to: '/app/biblioteca', label: 'Biblioteca', icon: <BookOpen size={18} weight="light" /> },
+    { to: '/app/suplementos', label: 'Suplementación', icon: <Pill size={18} weight="light" /> },
+    { to: '/app/lesiones', label: 'Lesiones', icon: <FirstAid size={18} weight="light" /> },
+    { to: '/app/tips', label: 'Consejos', icon: <Lightbulb size={18} weight="light" /> },
+    { to: '/app/suscripcion', label: 'Mi suscripción', icon: <CreditCard size={18} weight="light" /> },
+    { to: '/app/perfil', label: 'Mi perfil', icon: <User size={18} weight="light" /> },
+    { to: '/app/soporte', label: 'Atención al cliente', icon: <ChatCircle size={18} weight="light" /> },
   ]
   const reds = clients.filter(c => c.safety?.semaforo === 'rojo' && c.redDecision === 'pendiente').length
   const drafts = clients.filter(c => c.draft).length
   const open = clients.reduce((a, c) => a + c.tickets.filter(t => t.status === 'abierto' && t.messages.at(-1)?.from === 'cliente').length, 0)
   const adminNav: NavItem[] = [
-    { to: '/admin', label: 'Inicio', icon: '🏠', end: true, badge: reds },
-    { to: '/admin/clientes', label: 'Clientes', icon: '👥' },
-    { to: '/admin/cuestionarios', label: 'Cuestionarios', icon: '📋' },
-    { to: '/admin/rutinas', label: 'Rutinas', icon: '🏋️', badge: drafts },
-    { to: '/admin/biblioteca', label: 'Biblioteca', icon: '📚' },
-    { to: '/admin/seguimiento', label: 'Seguimiento', icon: '📈' },
-    { to: '/admin/pagos', label: 'Suscripciones y pagos', icon: '💳' },
-    { to: '/admin/soporte', label: 'Atención al cliente', icon: '💬', badge: open },
-    { to: '/admin/contenido', label: 'Contenido', icon: '🧾' },
+    { to: '/admin', label: 'Inicio', icon: <House size={18} weight="light" />, end: true, badge: reds },
+    { to: '/admin/clientes', label: 'Clientes', icon: <Users size={18} weight="light" /> },
+    { to: '/admin/cuestionarios', label: 'Cuestionarios', icon: <ClipboardText size={18} weight="light" /> },
+    { to: '/admin/rutinas', label: 'Rutinas', icon: <Barbell size={18} weight="light" />, badge: drafts },
+    { to: '/admin/biblioteca', label: 'Biblioteca', icon: <BookOpen size={18} weight="light" /> },
+    { to: '/admin/seguimiento', label: 'Seguimiento', icon: <ChartLineUp size={18} weight="light" /> },
+    { to: '/admin/pagos', label: 'Suscripciones y pagos', icon: <CreditCard size={18} weight="light" /> },
+    { to: '/admin/soporte', label: 'Atención al cliente', icon: <ChatCircle size={18} weight="light" />, badge: open },
+    { to: '/admin/contenido', label: 'Contenido', icon: <Receipt size={18} weight="light" /> },
   ]
   return (
     <>

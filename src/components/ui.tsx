@@ -1,3 +1,4 @@
+import { Play } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Plan, Semaforo } from '../types'
@@ -59,7 +60,7 @@ export function PlanGate({ need, plan, children, title }: { need: 'plus' | 'prem
 }
 
 export function Video({ label }: { label: string }) {
-  return <div className="video" role="img" aria-label={`Video demostrativo: ${label}`}><div><div className="play">▶</div><div style={{ fontWeight: 600 }}>{label}</div><div className="tiny" style={{ opacity: .8 }}>Video demostrativo pendiente de carga</div></div></div>
+  return <div className="video" role="img" aria-label={`Video demostrativo: ${label}`}><div><div className="play"><Play size={22} weight="fill" aria-hidden /></div><div style={{ fontWeight: 600 }}>{label}</div><div className="tiny" style={{ opacity: .8 }}>Video demostrativo pendiente de carga</div></div></div>
 }
 
 export function Confirm({ label, onConfirm, danger, className = 'btn sm' }: { label: string; onConfirm: () => void; danger?: boolean; className?: string }) {

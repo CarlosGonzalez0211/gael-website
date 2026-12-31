@@ -27,7 +27,7 @@ export function AdminHome() {
         <Kpi value={pending.length} label="Rutinas por aprobar" to="/admin/rutinas" />
         <Kpi value={tickets.length} label="Solicitudes de soporte" to="/admin/soporte" />
       </div>
-      {reds.length > 0 && <Alert tone="red" title={`🔴 ${reds.length} cliente(s) requieren revisión`}><div className="stack-s">{reds.map(c => <div key={c.id}><Link to={`/admin/clientes/${c.id}`}>{c.name}</Link> · {c.safety!.reasons[0]}</div>)}</div></Alert>}
+      {reds.length > 0 && <Alert tone="red" title={`${reds.length} cliente(s) requieren revisión`}><div className="stack-s">{reds.map(c => <div key={c.id}><Link to={`/admin/clientes/${c.id}`}>{c.name}</Link> · {c.safety!.reasons[0]}</div>)}</div></Alert>}
       <div className="grid g2">
         <div className="card stack-s"><h3>Rutinas pendientes de aprobación</h3>{pending.length ? <div className="list">{pending.map(c => <Link key={c.id} to={`/admin/rutinas/${c.id}`} className="row between" style={{ textDecoration: 'none', color: 'inherit' }}><span>{c.name}</span><span className="row"><SemaforoBadge s={c.safety?.semaforo} /><span className="small muted">{c.draft!.systemName}</span></span></Link>)}</div> : <p className="muted small">Todo al día.</p>}</div>
         <div className="card stack-s"><h3>Cuestionarios por revisar</h3>{[...clients.filter(c => c.safety && c.safety.semaforo !== 'verde')].length ? <div className="list">{clients.filter(c => c.safety && c.safety.semaforo !== 'verde').map(c => <Link key={c.id} to="/admin/cuestionarios" className="row between" style={{ textDecoration: 'none', color: 'inherit' }}><span>{c.name}</span><SemaforoBadge s={c.safety!.semaforo} /></Link>)}</div> : <p className="muted small">Sin casos naranja o rojo.</p>}</div>
@@ -77,7 +77,7 @@ export function ClientFile() {
     <div className="stack">
       <PageHead title={c.name} sub={c.email} actions={<><PlanBadge p={c.plan} /><StatusBadge s={c.status} /><SemaforoBadge s={c.safety?.semaforo} /></>} />
       {needsReview(c) && (
-        <Alert tone="red" title="🔴 Cliente requiere revisión">
+        <Alert tone="red" title="Cliente requiere revisión">
           <div className="stack-s"><ul style={{ margin: 0, paddingLeft: 18 }}>{c.safety!.reasons.map(r => <li key={r}>{r}</li>)}</ul>
             <div className="row"><button className="btn sm primary" onClick={() => s.decideRed(c.id, 'autorizado')}>A. Autorizar continuar</button><button className="btn sm" onClick={() => s.decideRed(c.id, 'restringido')}>C. Crear programa restringido</button><Confirm danger label="D. No apropiado: pausar" onConfirm={() => s.decideRed(c.id, 'pausado')} /></div>
             <div className="row" style={{ flexWrap: 'nowrap' }}><input type="text" className="grow" placeholder="B. Solicitar información adicional (ej. diagnóstico y restricciones del médico)" value={info} onChange={e => setInfo(e.target.value)} aria-label="Información adicional" /><button className="btn sm" disabled={!info} onClick={() => { s.decideRed(c.id, 'info', info); setInfo('') }}>Solicitar</button></div></div>
