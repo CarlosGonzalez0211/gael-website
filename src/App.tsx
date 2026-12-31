@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { PanelLayout, PublicLayout, type NavItem } from './components/Layouts'
 import { About, FaqPage, Home, HowItWorks, Legal, Login, Plans, PublicTips, Register, SampleRoutine } from './pages/public/Public'
 import { Questionnaire, QuestionnaireResult } from './pages/onboarding/Questionnaire'
+import { FormPreview } from './pages/preview/FormPreview'
 import { ClientHome, FollowUp, Injuries, Library, LibraryDetail, MyTraining, Profile, Progress, SessionRunner, Subscription, Supplements, Support, TipsLibrary } from './pages/client/Client'
 import { AdminContent, AdminHome, AdminLibrary, AdminPayments, AdminProgress, AdminQuestionnaires, AdminRoutines, AdminSupport, ClientFile, Clients, RoutineEditor } from './pages/admin/Admin'
 import { useStore } from './state/store'
@@ -43,6 +44,7 @@ export default function App() {
     <>
       <ScrollTop />
       <Routes>
+        <Route path="/vista-cuestionarios" element={<FormPreview />} />
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />
           <Route path="como-funciona" element={<HowItWorks />} />
