@@ -146,3 +146,9 @@
 @media (max-width: 850px) {
   .fp-sidebar { position: static; max-height: none; }
 }
+
+.fp-section-nav { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+.fp-section-nav button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d0dced; border-radius: 9px; padding: 7px 10px; background: #fff; color: #405575; font-size: 12px; font-weight: 650; cursor: pointer; text-align: left; }
+.fp-section-nav button span { color: #617695; font-size: 11px; }
+.fp-section-nav button[aria-current="step"] { background: #e4edff; border-color: #83a5f2; color: #1847b7; }
+.fp-section-nav button:hover { border-color: #5683eb; }

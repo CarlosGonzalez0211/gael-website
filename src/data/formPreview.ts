@@ -68,7 +68,7 @@ function activityFields(a: Answers, prefix: string, count: number): PreviewQuest
     const p = `${prefix}-${i}`
     result.push(text(`${p}-nombre`, `¿Qué actividad realizas? · Actividad ${i + 1}`))
     result.push(multi(`${p}-dias`, '¿Qué días la realizas?', days))
-    result.push(text(`${p}-hora`, '¿A qué hora sueles realizarla?'))
+    result.push(q(`${p}-hora`, '¿A qué hora suele comenzar cada sesión?', 'text', { placeholder: 'Ej.: 18:00 h' }))
     result.push(q(`${p}-duracion`, '¿Cuánto dura cada sesión? (minutos)', 'number', { min: 1 }))
     result.push(single(`${p}-tipo`, '¿Qué tipo de actividad es?', choices('Entrenamiento', 'Competencia o partido', 'Ambos')))
     result.push(single(`${p}-prioridad`, '¿Qué prioridad tiene para ti?', choices('Recreativa', 'Importante', 'Prioridad alta')))
@@ -81,12 +81,12 @@ function activityFields(a: Answers, prefix: string, count: number): PreviewQuest
 
 function initial(a: Answers): PreviewQuestion[] {
   const out: PreviewQuestion[] = [
-    base('nombre'), base('edad'), { ...base('sexo'), optional: true },
+    base('nombre'), { ...base('edad'), label: '¿Cuántos años tienes?' }, { ...base('sexo'), optional: true },
     { ...base('pesoKg'), label: '¿Cuál es tu peso actual? (kg)', min: 1 },
     { ...base('estaturaCm'), label: '¿Cuál es tu estatura? (cm)', min: 1 },
     objectives(), yn('tieneEvento', '¿Tienes una fecha o evento importante en mente?'),
   ]
-  if (a.tieneEvento === 'si') out.push(text('evento', '¿Qué evento tienes en mente?'), q('fechaEvento', '¿En qué fecha es?', 'date', { optional: true }))
+  if (a.tieneEvento === 'si') out.push(text('evento', '¿Qué evento quieres preparar?'), q('fechaEvento', '¿En qué fecha será el evento?', 'date', { optional: true }))
   out.push(base('dias'))
   if (a.dias) out.push({ ...multi('diasSemana', '¿Qué días tienes disponibles?', days), exactSelections: Number(a.dias), help: `Selecciona ${a.dias} días.` })
   out.push(base('horario'), base('duracion'), base('lugar'))
@@ -95,14 +95,14 @@ function initial(a: Answers): PreviewQuestion[] {
     const eq = selected(a, 'equipo')
     if (eq.includes('mancuernas')) {
       out.push(single('mancuernaTipo', '¿Cómo son tus mancuernas?', choices(['fijo', 'De peso fijo'], ['ajustable', 'Ajustables'])))
-      if (a.mancuernaTipo) out.push(text('mancuernaPeso', a.mancuernaTipo === 'fijo' ? '¿Qué pesos tienes disponibles?' : '¿Cuál es el peso máximo por mancuerna?'))
+      if (a.mancuernaTipo) out.push(q('mancuernaPeso', a.mancuernaTipo === 'fijo' ? '¿Qué pesos tienes disponibles por mancuerna? (kg)' : '¿Cuál es el peso máximo por mancuerna? (kg)', 'text', { placeholder: 'Ej.: 5, 10 y 15 kg' }))
     }
     if (eq.some(x => x === 'barra-olimpica' || x === 'barra-recta')) out.push(q('pesoBarra', '¿Cuánto pesa la barra? (kg)', 'number', { min: 0 }), q('pesoDiscos', '¿Cuántos kg de discos tienes en total?', 'number', { min: 0 }))
-    if (eq.includes('kettlebells')) out.push(text('pesoKettlebells', '¿Qué pesos de kettlebells tienes?'))
+    if (eq.includes('kettlebells')) out.push(q('pesoKettlebells', '¿Qué pesos de kettlebells tienes? (kg por pieza)', 'text', { placeholder: 'Ej.: 8 y 16 kg' }))
     if (eq.some(x => ['bandas', 'bandas-tubulares', 'mini-bands'].includes(x))) out.push(multi('resistenciaBandas', '¿Qué resistencias tienen tus bandas?', choices('Ligera', 'Media', 'Pesada', 'No lo sé')))
     if (eq.some(x => ['mancuernas', 'barra-olimpica', 'barra-recta', 'kettlebells', 'discos'].includes(x))) out.push(yn('ajustarCarga', '¿Puedes ajustar la carga?'))
     out.push(base('espacio'), yn('tieneRestriccionEspacio', '¿Hay alguna limitación en tu espacio?'))
-    if (a.tieneRestriccionEspacio === 'si') out.push(base('restriccionEspacio'))
+    if (a.tieneRestriccionEspacio === 'si') out.push({ ...base('restriccionEspacio'), optional: false })
     if (selected(a, 'restriccionEspacio').includes('otra')) out.push(text('otraRestriccionEspacio', '¿Qué otra limitación tienes?'))
   }
   out.push(base('entrenado'))
@@ -115,50 +115,54 @@ function initial(a: Answers): PreviewQuestion[] {
   }
   out.push({ ...base('evita'), optional: true })
   out.push(yn('consentimientoSalud', '¿Aceptas proporcionar información de salud para personalizar tu entrenamiento?', 'Esta vista es una demostración. Usa información ficticia.'))
-  if (a.consentimientoSalud !== 'si') return out
-  out.push(base('banderas'))
-  if (selected(a, 'banderas').includes('otro')) out.push(text('otroSintoma', '¿Qué otro síntoma te preocupa?'))
-  out.push(base('tieneCondicion'))
-  if (a.tieneCondicion === 'si') {
-    const conditions: Choice[] = [
-      ...CONDITIONS.flatMap(g => g.items.filter(o => !o.v.includes('otra')).map(o => ({
-        value: o.v, label: o.l, group: g.group === 'Respiratorias' ? 'Pulmonares y respiratorias' : g.group,
-      }))),
-      { value: 'otra', label: 'Otra condición médica', group: 'Otras condiciones' },
-    ]
-    out.push(multi('condiciones', '¿Qué condiciones conoces?', conditions))
-    for (const id of selected(a, 'condiciones')) {
-      const label = conditions.find(c => c.value === id)?.label ?? id
-      if (id === 'otra') out.push(text(`condicion-${id}-texto`, '¿Cuál es la condición médica?'))
-      out.push(single(`condicion-${id}-control`, `¿Está controlada la condición «${label}»?`, choices('Sí', 'No', 'No estoy seguro')))
-      out.push(yn(`condicion-${id}-indicaciones`, `¿Tienes indicaciones profesionales para «${label}»?`))
-      if (a[`condicion-${id}-indicaciones`] === 'si') out.push(q(`condicion-${id}-detalle`, '¿Qué indicaciones o restricciones recibiste?', 'textarea'))
+  if (a.consentimientoSalud === 'si') {
+    out.push(base('banderas'))
+    if (selected(a, 'banderas').includes('otro')) out.push(text('otroSintoma', '¿Qué otro síntoma te preocupa?'))
+    out.push(base('tieneCondicion'))
+    if (a.tieneCondicion === 'si') {
+      const conditions: Choice[] = [
+        ...CONDITIONS.flatMap(g => g.items.filter(o => !o.v.includes('otra')).map(o => ({
+          value: o.v, label: o.l, group: g.group === 'Respiratorias' ? 'Pulmonares y respiratorias' : g.group,
+        }))),
+        { value: 'otra', label: 'Otra condición médica', group: 'Otras condiciones' },
+      ]
+      out.push(multi('condiciones', '¿Qué condiciones conoces?', conditions))
+      for (const id of selected(a, 'condiciones')) {
+        const label = conditions.find(c => c.value === id)?.label ?? id
+        if (id === 'otra') out.push(text(`condicion-${id}-texto`, '¿Cuál es la condición médica que deseas comunicar?'))
+        out.push(single(`condicion-${id}-control`, `¿Está controlada la condición «${label}»?`, choices('Sí', 'No', 'No estoy seguro')))
+        out.push(yn(`condicion-${id}-indicaciones`, `¿Tienes indicaciones profesionales para «${label}»?`))
+        if (a[`condicion-${id}-indicaciones`] === 'si') out.push(q(`condicion-${id}-detalle`, '¿Qué indicaciones o restricciones profesionales tienes actualmente?', 'textarea'))
+      }
     }
-  }
-  out.push(base('tieneLesion'))
-  if (a.tieneLesion === 'si') {
-    out.push(multi('zonas', '¿En qué zonas tienes molestias o lesiones?', choices(...ZONES)))
-    for (const zone of selected(a, 'zonas')) {
-      const p = `zona-${zone}`
-      if (zone === 'Otra') out.push(text(`${p}-nombre`, '¿Qué otra zona es?'))
-      out.push(single(`${p}-tiempo`, `¿Desde cuándo tienes molestias en ${zone.toLowerCase()}?`, choices('Menos de 1 semana', '1–4 semanas', '1–3 meses', '3–6 meses', 'Más de 6 meses')))
-      out.push(q(`${p}-intensidad`, `¿Qué intensidad tiene la molestia en ${zone.toLowerCase()}?`, 'number', { min: 0, max: 10, help: 'Escala de 0 a 10.' }))
-      out.push(q(`${p}-empeora`, '¿Qué movimientos empeoran la molestia?', 'textarea'), q(`${p}-tolera`, '¿Qué movimientos puedes realizar sin dolor?', 'textarea', { optional: true }))
-      out.push(single(`${p}-cuando`, '¿Cuándo aparece la molestia?', choices('Durante el ejercicio', 'Después', 'Ambos', 'Variable')))
-      out.push(yn(`${p}-diagnostico`, '¿Tienes un diagnóstico profesional para esta zona?'))
-      if (a[`${p}-diagnostico`] === 'si') out.push(text(`${p}-diagnosticoTexto`, '¿Cuál es el diagnóstico?'))
+    out.push(base('tieneLesion'))
+    if (a.tieneLesion === 'si') {
+      out.push(multi('zonas', '¿En qué zonas tienes molestias o lesiones?', choices(...ZONES)))
+      for (const zone of selected(a, 'zonas')) {
+        const p = `zona-${zone}`
+        if (zone === 'Otra') out.push(text(`${p}-nombre`, '¿Qué otra zona es?'))
+        out.push(single(`${p}-tiempo`, `¿Desde cuándo tienes molestias en ${zone.toLowerCase()}?`, choices('Menos de 1 semana', '1–4 semanas', '1–3 meses', '3–6 meses', 'Más de 6 meses')))
+        out.push(q(`${p}-intensidad`, `¿Qué intensidad tiene la molestia en ${zone.toLowerCase()}?`, 'number', { min: 0, max: 10, help: 'Escala de 0 a 10.' }))
+        out.push(q(`${p}-empeora`, '¿Qué movimientos empeoran la molestia en esta zona?', 'textarea', { placeholder: 'Ej.: subir escaleras o hacer sentadillas' }), q(`${p}-tolera`, '¿Qué movimientos puedes realizar sin dolor en esta zona?', 'textarea', { optional: true }))
+        out.push(single(`${p}-cuando`, '¿Cuándo aparece la molestia?', choices('Durante el ejercicio', 'Después', 'Ambos', 'Variable')))
+        out.push(yn(`${p}-diagnostico`, '¿Tienes un diagnóstico profesional para esta zona?'))
+        if (a[`${p}-diagnostico`] === 'si') out.push(text(`${p}-diagnosticoTexto`, '¿Cuál es el diagnóstico profesional para esta zona?'))
+      }
     }
-  }
-  out.push(base('tomaMedicamentos'))
-  if (a.tomaMedicamentos === 'si') {
-    out.push(single('numMedicamentos', '¿Cuántos medicamentos tomas regularmente?', choices('1', '2', '3', '4', '5')))
-    for (let i = 0; i < Number(a.numMedicamentos || 0); i++) {
-      out.push(text(`med-${i}-nombre`, `Nombre del medicamento ${i + 1}`), text(`med-${i}-dosis`, '¿Qué dosis utilizas?'), text(`med-${i}-frecuencia`, '¿Con qué frecuencia?'), text(`med-${i}-motivo`, '¿Por qué lo utilizas?'))
+    out.push(base('tomaMedicamentos'))
+    if (a.tomaMedicamentos === 'si') {
+      out.push(single('numMedicamentos', '¿Cuántos medicamentos tomas regularmente?', choices('1', '2', '3', '4', '5')))
+      for (let i = 0; i < Number(a.numMedicamentos || 0); i++) {
+        out.push(text(`med-${i}-nombre`, `Nombre del medicamento ${i + 1}`),
+          q(`med-${i}-dosis`, '¿Qué dosis utilizas por toma?', 'text', { placeholder: 'Ej.: 500 mg por toma' }),
+          q(`med-${i}-frecuencia`, '¿Cuántas veces al día o a la semana lo tomas?', 'text', { placeholder: 'Ej.: 2 veces al día' }),
+          text(`med-${i}-motivo`, '¿Para qué utilizas este medicamento?'))
+      }
     }
-  }
-  for (const [id, label] of [['cirugias', '¿Has tenido alguna cirugía?'], ['fracturas', '¿Has tenido una fractura, luxación o lesión importante?'], ['hospitalizacion', '¿Has tenido una hospitalización relevante?']]) {
-    out.push(yn(id, label))
-    if (a[id] === 'si') out.push(q(`${id}-detalle`, '¿Cuál, cuándo y qué restricciones quedan?', 'textarea'))
+    for (const [id, label] of [['cirugias', '¿Has tenido alguna cirugía?'], ['fracturas', '¿Has tenido una fractura, luxación o lesión importante?'], ['hospitalizacion', '¿Has tenido una hospitalización relevante?']]) {
+      out.push(yn(id, label))
+      if (a[id] === 'si') out.push(q(`${id}-detalle`, '¿Qué ocurrió, en qué mes o año y qué restricciones tienes actualmente?', 'textarea'))
+    }
   }
   out.push(base('actividad'), base('pasos'), base('sueno'), base('calidadSueno'), base('horariosSueno'), base('estres'), base('afectaRecuperacion'), base('otraActividad'))
   if (a.otraActividad === 'si') {
@@ -167,15 +171,25 @@ function initial(a: Answers): PreviewQuestion[] {
     out.push({ ...base('diaBajaFatiga'), optional: true })
   }
   out.push(base('estrategiaNutricional'))
-  if (a.estrategiaNutricional === 'otra') out.push(text('estrategiaOtra', '¿Qué estrategia sigues?'))
+  if (a.estrategiaNutricional === 'otra') out.push(text('estrategiaOtra', '¿Qué estrategia de alimentación sigues actualmente?'))
   out.push(yn('tieneRestriccionesAlim', '¿Tienes restricciones alimentarias?'))
   if (a.tieneRestriccionesAlim === 'si') out.push({ ...base('restriccionesAlim'), optional: false }, text('restriccionesDetalle', '¿Cuáles son tus restricciones?'))
   out.push(base('comidas'), base('dificultadDieta'), base('agua'), base('cafeina'))
-  if (selected(a, 'cafeina').some(x => x !== 'No')) out.push(text('cantidadCafeina', '¿Qué cantidad consumes aproximadamente?', true))
+  for (const drink of selected(a, 'cafeina').filter(x => x !== 'No')) {
+    if (drink === 'Otro') out.push(text('otraBebidaCafeina', '¿Qué otra bebida con cafeína consumes?'))
+    const name = drink === 'Otro' ? 'esa bebida' : drink.toLowerCase()
+    out.push(q('cantidadCafeina-' + drink, '¿Cuánto consumes de ' + name + ' al día, aproximadamente?', 'text', {
+      optional: true, placeholder: drink === 'Bebidas energéticas' ? 'Ej.: 1 lata de 250 ml al día' : drink === 'Pre-entreno' ? 'Ej.: 1 porción de 10 g al día' : 'Ej.: 2 tazas de 240 ml al día',
+      help: 'Indica la cantidad y el tamaño de cada porción. Si no lo consumes a diario, indica cuántas veces por semana.',
+    }))
+  }
   out.push(base('alcohol'), base('tabaco'), yn('usaSuplementos', '¿Utilizas suplementos actualmente?'))
   if (a.usaSuplementos === 'si') {
     out.push(multi('suplementos', '¿Qué suplementos utilizas?', choices('Proteína', 'Creatina', 'Cafeína / preentreno', 'Omega-3', 'Vitaminas / minerales', 'Otro')))
-    for (const s of selected(a, 'suplementos')) out.push(text(`suplemento-${s}`, `¿Qué cantidad y frecuencia de ${s.toLowerCase()} utilizas?`, true))
+    for (const s of selected(a, 'suplementos')) out.push(q(`suplemento-${s}`, `¿Cuánto ${s.toLowerCase()} utilizas y con qué frecuencia?`, 'text', {
+      optional: true, placeholder: 'Ej.: 5 g una vez al día o 3 veces por semana',
+      help: 'Indica la cantidad por toma, su unidad (g, mg, cápsulas o porciones) y la frecuencia.',
+    }))
   }
   out.push(base('disposicionCambio'), base('disposicionPlan'))
   return out
@@ -183,8 +197,8 @@ function initial(a: Answers): PreviewQuestion[] {
 
 function followup(a: Answers, plan: PreviewPlan): PreviewQuestion[] {
   const out = [
-    single('sensacion', '¿Cómo se han sentido tus entrenamientos?', choices('Muy difíciles', 'Difíciles', 'Adecuados', 'Fáciles', 'Muy fáciles')),
-    single('cumplimiento', '¿Cuántas sesiones pudiste completar?', choices('Todas', 'Casi todas', 'Algunas', 'Ninguna')),
+    single('sensacion', 'Desde tu última evaluación, ¿cómo se han sentido tus entrenamientos?', choices('Muy difíciles', 'Difíciles', 'Adecuados', 'Fáciles', 'Muy fáciles')),
+    single('cumplimiento', 'Desde tu última evaluación, ¿cuántas sesiones pudiste completar?', choices('Todas', 'Casi todas', 'Algunas', 'Ninguna')),
     yn('mejora', '¿Has notado mejoras en tu rendimiento?'),
   ]
   if (a.mejora === 'si') out.push(q('mejoraDetalle', '¿Qué mejoras notaste?', 'textarea', { optional: true }))
@@ -246,7 +260,7 @@ export function previewQuestions(form: PreviewForm, a: Answers, plan: PreviewPla
     }
     case 'calendario': {
       const out = [text('actividad', '¿Qué deporte o actividad quieres registrar?'),
-        q('fecha', '¿Qué día es la actividad?', 'date'), text('hora', '¿A qué hora comienza?'),
+        q('fecha', '¿Qué día es la actividad?', 'date'), q('hora', '¿A qué hora comienza la actividad?', 'text', { placeholder: 'Ej.: 18:00 h' }),
         q('duracion', '¿Cuánto dura? (minutos)', 'number', { min: 1 }),
         single('tipo', '¿Qué tipo de actividad es?', choices('Entrenamiento', 'Competencia o partido', 'Evento especial')),
         single('prioridad', '¿Qué prioridad tiene?', choices('Recreativa', 'Importante', 'Alta')),

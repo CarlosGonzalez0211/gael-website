@@ -21,18 +21,29 @@ function Arrow({ back = false }: { back?: boolean }) {
   return <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={back ? 'M12 5l-5 5 5 5' : 'M8 5l5 5-5 5'} /></svg>
 }
 
-function sectionName(form: PreviewForm, questions: PreviewQuestion[], index: number) {
-  if (form !== 'inicial') return PREVIEW_FORMS.find(f => f.id === form)!.title
-  const boundaries: [string, string][] = [
-    ['nombre', 'Datos personales'], ['objetivo', 'Objetivos'], ['dias', 'Disponibilidad y equipo'],
-    ['entrenado', 'Experiencia y preferencias'], ['consentimientoSalud', 'Salud y restricciones'], ['actividad', 'Estilo de vida'],
-  ]
-  let title = boundaries[0][1]
-  for (const [id, name] of boundaries) {
-    const position = questions.findIndex(q => q.id === id)
-    if (position >= 0 && position <= index) title = name
+const sectionBoundaries: Record<PreviewForm, Record<string, string>> = {
+  registro: { nombre: 'Datos de acceso', consentimiento: 'Consentimiento' },
+  inicial: {
+    nombre: 'Datos personales', objetivo: 'Objetivos', dias: 'Disponibilidad y equipo',
+    entrenado: 'Experiencia y preferencias', consentimientoSalud: 'Salud y restricciones',
+    actividad: 'Estilo de vida', estrategiaNutricional: 'Alimentación y hábitos',
+  },
+  sesion: { fecha: 'Datos de la sesión', 'serie-0-peso': 'Series y repeticiones', completada: 'Cierre de sesión' },
+  seguimiento: { sensacion: 'Entrenamiento y progreso', molestia: 'Molestias', cambioDisponibilidad: 'Cambios en tus necesidades', recuperacion: 'Recuperación y notas' },
+  perfil: { cambios: 'Información a actualizar', objetivo: 'Objetivos', diasSemana: 'Disponibilidad', lugar: 'Lugar y equipo', preferencias: 'Preferencias', salud: 'Salud' },
+  calendario: { actividad: 'Datos de la actividad', repite: 'Repetición' },
+  ajuste: { tipo: 'Solicitud de ajuste', motivo: 'Motivo de la solicitud' },
+  objetivos: { objetivo: 'Objetivo y etapa', inicio: 'Fechas y seguimiento' },
+}
+
+function formSections(form: PreviewForm, questions: PreviewQuestion[]) {
+  const sections: { title: string; fields: PreviewQuestion[] }[] = []
+  for (const question of questions) {
+    const title = sectionBoundaries[form][question.id] ?? sections[sections.length - 1]?.title ?? PREVIEW_FORMS.find(f => f.id === form)!.title
+    if (sections[sections.length - 1]?.title !== title) sections.push({ title, fields: [] })
+    sections[sections.length - 1].fields.push(question)
   }
-  return title
+  return sections
 }
 
 const exclusiveValues = new Set(['ninguno', 'Ninguno', 'No', 'No lo sé', 'No obtuve resultados'])
@@ -83,24 +94,22 @@ export function FormPreview() {
   const [plan, setPlan] = useState<PreviewPlan>('plus')
   const [answers, setAnswers] = useState<Partial<Record<PreviewForm, Answers>>>({})
   const [finished, setFinished] = useState<Partial<Record<PreviewForm, boolean>>>({})
+  const [step, setStep] = useState(0)
   const [submitted, setSubmitted] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
   const data = answers[active] ?? {}
   const questions = useMemo(() => previewQuestions(active, data, plan), [active, data, plan])
   const info = PREVIEW_FORMS.find(f => f.id === active)!
-  const groups: { title: string; fields: PreviewQuestion[] }[] = []
-  questions.forEach((question, index) => {
-    const title = sectionName(active, questions, index)
-    if (groups[groups.length - 1]?.title !== title) groups.push({ title, fields: [] })
-    groups[groups.length - 1].fields.push(question)
-  })
+  const groups = formSections(active, questions)
+  const currentStep = Math.min(step, groups.length - 1)
+  const current = groups[currentStep]
   const invalid = questions.filter(q => !validPreviewAnswer(q, data[q.id]))
-  const denied = ['consentimiento', 'consentimientoSalud'].some(id => data[id] === 'no')
-  const answered = questions.filter(q => data[q.id] !== undefined && data[q.id] !== '' && (!Array.isArray(data[q.id]) || data[q.id].length > 0) && validPreviewAnswer(q, data[q.id])).length
+  const denied = data.consentimiento === 'no' || data.consentimientoSalud === 'no'
 
   const selectForm = (id: PreviewForm) => {
     if (id === 'calendario' || id === 'objetivos') setPlan('premium')
     setActive(id)
+    setStep(0)
     setSubmitted(false)
     setResetOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -118,6 +127,7 @@ export function FormPreview() {
   const changePlan = (value: PreviewPlan) => {
     if (value === 'plus' && (active === 'calendario' || active === 'objetivos')) setActive('inicial')
     setPlan(value)
+    setStep(0)
     setSubmitted(false)
     setResetOpen(false)
     setFinished(prev => ({ ...prev, seguimiento: false }))
@@ -131,17 +141,32 @@ export function FormPreview() {
     setAnswers(prev => ({ ...prev, [active]: {} }))
     setFinished(prev => ({ ...prev, [active]: false }))
     setSubmitted(false)
+    setStep(0)
+    setResetOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const goToStep = (index: number) => {
+    setStep(index)
+    setSubmitted(false)
     setResetOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const submit = () => {
     setSubmitted(true)
-    const first = invalid[0] ?? (denied ? questions.find(q => ['consentimiento', 'consentimientoSalud'].includes(q.id) && data[q.id] === 'no') : undefined)
+    const first = current.fields.find(q => invalid.some(item => item.id === q.id) || (['consentimiento', 'consentimientoSalud'].includes(q.id) && data[q.id] === 'no'))
     if (first) {
       document.getElementById('fp-field-' + first.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
+    if (currentStep < groups.length - 1) { goToStep(currentStep + 1); return }
+    if (invalid.length || denied) {
+      const index = groups.findIndex(group => group.fields.some(q => invalid.some(item => item.id === q.id) || (['consentimiento', 'consentimientoSalud'].includes(q.id) && data[q.id] === 'no')))
+      goToStep(Math.max(index, 0))
+      setSubmitted(true)
+      return
+    }
     setFinished(prev => ({ ...prev, [active]: true }))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return <div className="form-preview">
@@ -154,7 +179,7 @@ export function FormPreview() {
     </header>
     <div className="fp-shell">
       <aside className="fp-sidebar">
-        <div className="fp-sidebar-heading"><span className="fp-kicker">Explorar</span><h2>Formularios</h2><p>Elige un formulario para verlo completo.</p></div>
+        <div className="fp-sidebar-heading"><span className="fp-kicker">Explorar</span><h2>Formularios</h2><p>Elige un formulario y explora sus pantallas.</p></div>
         {(['Inicio', 'Seguimiento', 'Herramientas'] as const).map(group => <div className="fp-nav-group" key={group}>
           <div className="fp-nav-label">{group}</div>
           <nav aria-label={group}>{PREVIEW_FORMS.filter(f => f.group === group).map(f => <button type="button" key={f.id}
@@ -181,15 +206,18 @@ export function FormPreview() {
         </div>}
         <form className="fp-full-form" onSubmit={e => { e.preventDefault(); submit() }} noValidate>
           <div className="fp-card fp-card-progress">
-            <div className="fp-progress-label"><span>Respuestas completadas</span><span>{answered} de {questions.length}</span></div>
-            <div className="fp-progress-track" role="progressbar" aria-label="Respuestas completadas" aria-valuenow={answered} aria-valuemin={0} aria-valuemax={questions.length}>
-              <i style={{ width: Math.round(answered / Math.max(questions.length, 1) * 100) + '%' }} />
+            <div className="fp-progress-label"><span>Pantallas del formulario</span><span>{currentStep + 1} de {groups.length}</span></div>
+            <div className="fp-progress-track" role="progressbar" aria-label="Pantalla actual" aria-valuenow={currentStep + 1} aria-valuemin={0} aria-valuemax={groups.length}>
+              <i style={{ width: Math.round((currentStep + 1) / groups.length * 100) + '%' }} />
             </div>
-            <p className="fp-help">Todas las preguntas aplicables aparecen en esta página. Algunas se muestran según tus respuestas.</p>
+            <nav className="fp-section-nav" aria-label="Muestras de pantallas">{groups.map((group, index) =>
+              <button key={group.title} type="button" aria-current={index === currentStep ? 'step' : undefined} onClick={() => goToStep(index)}>
+                <span>{String(index + 1).padStart(2, '0')}</span> {group.title}
+              </button>)}</nav>
           </div>
-          {groups.map((group, groupIndex) => <section className="fp-card fp-form-section" key={group.title}>
-            <div className="fp-section-heading"><span className="fp-section-number">{String(groupIndex + 1).padStart(2, '0')}</span><h2>{group.title}</h2></div>
-            {group.fields.map(q => {
+          <section className="fp-card fp-form-section" key={current.title}>
+            <div className="fp-section-heading"><span className="fp-section-number">{String(currentStep + 1).padStart(2, '0')}</span><h2>{current.title}</h2></div>
+            {current.fields.map(q => {
               const hasError = submitted && invalid.some(item => item.id === q.id)
               return <div className={'fp-field' + (hasError ? ' fp-field-invalid' : '')} id={'fp-field-' + q.id} key={active + '-' + q.id}>
                 <div className="fp-field-heading"><h3>{q.label}</h3>{q.optional && <span className="fp-optional">Opcional</span>}</div>
@@ -198,11 +226,14 @@ export function FormPreview() {
                 {hasError && <p className="fp-error" role="alert">{q.exactSelections ? 'Selecciona ' + q.exactSelections + ' opciones.' : 'Completa esta respuesta.'}</p>}
               </div>
             })}
-          </section>)}
+          </section>
           <div className="fp-card fp-form-footer">
             {submitted && denied && <p className="fp-error" role="alert">Sin autorización no se puede completar este formulario. Puedes revisar tu respuesta de consentimiento.</p>}
             {finished[active] && <p className="fp-success" role="status">Formulario completado en la vista previa. No se enviaron datos.</p>}
-            <div className="fp-actions"><span>Revisa tus respuestas antes de finalizar.</span><button className="fp-primary" type="submit">Finalizar vista previa <Arrow /></button></div>
+            <div className="fp-actions">
+              <button className="fp-secondary" type="button" disabled={currentStep === 0} onClick={() => goToStep(currentStep - 1)}><Arrow back /> Anterior</button>
+              <button className="fp-primary" type="submit">{currentStep === groups.length - 1 ? 'Finalizar vista previa' : 'Siguiente sección'} <Arrow /></button>
+            </div>
           </div>
         </form>
         <div className="fp-bottom"><span>La vista previa no envía respuestas al servidor.</span>
